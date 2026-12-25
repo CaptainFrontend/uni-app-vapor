@@ -1,0 +1,274 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
+import { getGlobalAppRootContext } from '@/src/hooks/useAppRoot.ts';
+import { useToast } from '@/src/components/index.ts';
+import {
+  curIdx,
+  resolveTabIndexByKey,
+  useTabPage,
+  useTabPageShell
+} from '@/src/tabbar/index.ts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
+import { useAppStore, useThemeStore, useUserStore } from '@/src/store/index.ts';
+import { NEUTRAL_TOKENS } from '@/src/ui/index.ts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+import TabPageHost from '@/src/tabbar/components/TabPageHost.uvue';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import AppIcon from '@/src/components/base/AppIcon.uvue';
+import AppBadge from '@/src/components/base/AppBadge.uvue';
+import AppDivider from '@/src/components/base/AppDivider.uvue';
+import AppCard from '@/src/components/display/AppCard.uvue';
+import AppSection from '@/src/components/display/AppSection.uvue';
+
+definePage((options) => {
+  const { platform } = options;
+  const { isH5, isAppIOS, isAppAndroid, isAppHarmony, isMpAlipay, isMpWeixin } = platform;
+  return {
+    name: 'index',
+    type: 'home',
+    needLogin: false,
+    debug: false,
+    debugHome: false,
+    layout: 'navbar',
+    customPageClass: 'init-page',
+    customPageStyle: 'background-color: transparent;',
+    showBack: false,
+    hideStatusBar: false,
+    hideNavbar: false,
+    showNavbar: true,
+    enablePullDownRefresh: !isH5,
+    style: {
+      navigationBarTitleText: isH5
+        ? 'h5'
+        : isAppIOS
+          ? 'ios'
+          : isAppAndroid
+            ? 'android'
+            : isAppHarmony
+              ? 'harmony'
+              : isMpAlipay
+                ? 'alipay'
+                : isMpWeixin
+                  ? 'weixin'
+                  : 'tabbar.home',
+      navigationStyle: 'custom',
+      navigationStatusBarBackgroundColor: 'transparent',
+      navigationContentBackgroundColor: 'transparent'
+    }
+  };
+});
+
+useTabPageShell('index');
+
+const {
+  onLoad: onIndexLoad,
+  onShow: onIndexShow,
+  onHide: onIndexHide
+} = useTabPage();
+
+const router = useRouter();
+const toast = useToast();
+const appStore = useAppStore();
+const themeStore = useThemeStore();
+const userStore = useUserStore();
+
+const isDark = computed((): boolean => themeStore.state.isDark);
+const appVersion = computed((): string => `${import.meta.env.VITE_PKG_VERSION ?? '4.0.0'}`);
+
+const stackBadges: string[] = [
+  'uni-app X',
+  'Vue 3.5',
+  'TypeScript 5.8',
+  'Vapor Only',
+  'Wot UI X 2.5',
+  'Tailwind v4'
+];
+
+const userInfoJson = computed((): string => {
+  const info = {
+    userId: userStore.state.userInfo.userId,
+    username: userStore.state.userInfo.username,
+    nickname: userStore.state.userInfo.nickname,
+    avatar: userStore.state.userInfo.avatar,
+    permissions: userStore.state.userInfo.permissions
+  };
+  return JSON.stringify(info, null, 2);
+});
+
+const jsonBoxStyle = computed((): Record<string, string> => {
+  return {
+    backgroundColor: isDark.value ? NEUTRAL_TOKENS['950'] : NEUTRAL_TOKENS['900'],
+    borderColor: NEUTRAL_TOKENS['700']
+  };
+});
+
+onNavbarPullDownRefresh(() => {
+  if (curIdx.value != resolveTabIndexByKey('index')) {
+    return;
+  }
+  setTimeout((): void => {
+    stopNavbarPullDownRefresh();
+    if (curIdx.value != resolveTabIndexByKey('index')) {
+      return;
+    }
+    toast.success('工作台已刷新');
+  }, 600);
+});
+
+const appRootRef = ref<ComponentPublicInstance | null>(null);
+
+onMounted(() => {
+  if (appRootRef.value != null) {
+    getGlobalAppRootContext()?.doUpdateHeight();
+  }
+});
+
+onIndexLoad(() => {});
+onIndexShow(() => {});
+onIndexHide(() => {});
+
+function toggleTheme(): void {
+  const nextMode = isDark.value ? 'light' : 'dark';
+  themeStore.setThemeMode(nextMode);
+  toast.success(`已切换为${nextMode == 'dark' ? '深色' : '浅色'}主题`);
+}
+
+function navigateTo(path: string): void {
+  router.push(path);
+}
+</script>
+
+<template root="appRootRef">
+  <TabPageHost>
+    <view class="flex flex-col w-full px-4 py-4 pb-safe">
+      <!-- 1. 快捷搜索入口 -->
+      <view
+        class="search-trigger mb-4 px-3 flex flex-row items-center"
+        hover-class="row-pressed"
+        @click="navigateTo('/src/sub/tools/search')"
+      >
+        <view class="mr-2">
+          <AppIcon name="search" size="sm" tone="muted" />
+        </view>
+        <AppText variant="caption" tone="muted">
+          搜索设置、隐私合规、帮助或功能
+        </AppText>
+      </view>
+
+      <!-- 2. 品牌与工程信息区 -->
+      <AppCard class="mb-4">
+        <view class="flex flex-row items-start justify-between mb-3">
+          <view class="flex flex-col flex-1 pr-3">
+            <view class="flex flex-row items-center mb-1">
+              <AppText variant="title" class="mr-2">
+                uni-app-vapor
+              </AppText>
+              <AppBadge :text="`v${appVersion}`" tone="primary" />
+            </view>
+            <AppText variant="caption" tone="secondary">
+              开发者工作台 · 通用企业级全端合规启动模板
+            </AppText>
+          </view>
+          <wd-button type="primary" size="small" @click="toggleTheme">
+            {{ isDark ? 'Light' : 'Dark' }}
+          </wd-button>
+        </view>
+
+        <view class="flex flex-row flex-wrap mb-2">
+          <view v-for="tech in stackBadges" :key="tech" class="mr-2 mb-2">
+            <AppBadge :text="tech" tone="neutral" />
+          </view>
+        </view>
+
+        <AppDivider :margin-y="8" />
+
+        <view class="flex flex-row items-center justify-between">
+          <AppText variant="caption" tone="muted">
+            运行模式：{{ appStore.state.mode }} · 主题：{{ themeStore.state.activeTheme }}
+          </AppText>
+          <AppText variant="label" tone="primary">
+            TS Strict
+          </AppText>
+        </view>
+      </AppCard>
+
+      <!-- 3. 首次启动引导页预览 -->
+      <AppCard clickable class="mb-4" @click="navigateTo('/src/sub/tools/onboarding')">
+        <view class="flex flex-row items-center justify-between min-h-[44px]">
+          <view class="flex flex-row items-center flex-1 mr-2">
+            <view class="mr-3">
+              <AppIcon name="paperplane" size="md" tone="primary" />
+            </view>
+            <view class="flex flex-col flex-1">
+              <AppText variant="body" weight="600">
+                预览首次启动引导页
+              </AppText>
+              <AppText variant="caption" tone="secondary">
+                3 屏亮点轮播、跳过与立即体验流程
+              </AppText>
+            </view>
+          </view>
+          <AppIcon name="right" size="sm" tone="muted" />
+        </view>
+      </AppCard>
+
+      <!-- 4. 外观主题与 Pinia 状态快照 -->
+      <AppSection title="外观主题与状态快照" description="实时调试 Light / Dark 与 Pinia 持久化状态" class="mb-4">
+        <AppCard>
+          <view class="flex flex-row items-center justify-between mb-2">
+            <AppText variant="caption" tone="secondary">
+              用户信息快照 (Pinia userStore)
+            </AppText>
+            <AppText variant="caption" tone="primary">
+              {{ isDark ? 'Dark' : 'Light' }}
+            </AppText>
+          </view>
+          <scroll-view
+            class="rounded-ui-md border p-3 h-[136px]"
+            :style="jsonBoxStyle"
+            direction="vertical"
+          >
+            <text class="text-[12px] text-[#38bdf8] leading-[18px]" style="font-family: monospace;">
+              {{ userInfoJson }}
+            </text>
+          </scroll-view>
+        </AppCard>
+      </AppSection>
+
+      <!-- 5. 工程质量与开发指南 -->
+      <AppSection title="工程质量与开发指南" description="规范校验命令与文档索引">
+        <AppCard variant="bordered">
+          <view class="flex flex-row items-center justify-between mb-2">
+            <AppText variant="body" weight="600">
+              本地质检门禁
+            </AppText>
+            <AppBadge text="全通" tone="success" />
+          </view>
+          <AppText variant="caption" tone="secondary" class="mb-1">
+            类型校验：pnpm typecheck ｜ 代码规范：pnpm lint
+          </AppText>
+          <AppText variant="caption" tone="secondary" class="mb-1">
+            样式校验：pnpm lint:style ｜ 单元测试：pnpm test
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            完整分包蓝图位于 docs/guide/page-blueprint.md，全量分包入口已统一收口至「功能」Tab。
+          </AppText>
+        </AppCard>
+      </AppSection>
+    </view>
+  </TabPageHost>
+</template>
+
+<style scoped lang="scss">
+.search-trigger {
+  height: 42px;
+  border: 1px solid var(--ui-border-color);
+  border-radius: 12px;
+  background-color: var(--ui-bg-card);
+}
+
+.row-pressed {
+  background-color: var(--ui-bg-subtle);
+}
+</style>

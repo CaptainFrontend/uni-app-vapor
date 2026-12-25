@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useThemeStore } from '@/src/store/index.ts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import type { SemanticTone } from '@/src/pages/index/components/types.ts';
+
+type ToolLibItem = {
+  id: string;
+  title: string;
+  tag: string;
+  desc: string;
+  chips: Array<string>;
+  configPath: string;
+  tone: SemanticTone;
+};
+
+type ToneStyle = {
+  accent: string;
+  bg: string;
+  border: string;
+};
+
+const themeStore = useThemeStore();
+const isDark = computed((): boolean => themeStore.state.isDark);
+
+const toolLibList: Array<ToolLibItem> = [
+  {
+    id: 'lime-shared',
+    title: '🧰 lime-shared',
+    tag: '工具函数库',
+    desc: '零依赖的纯函数集合，覆盖浮点精度运算、序列生成与编号补齐、唯一标识、数组去重与切片分组、对象路径安全取值、命名转换、深比较，以及防抖与随机数。',
+    chips: ['浮点精度', '去重切片', '路径取值', '深比较', '防抖'],
+    configPath: 'uni_modules/lime-shared',
+    tone: 'info'
+  },
+  {
+    id: 'lime-use',
+    title: '🧩 lime-use',
+    tag: '组合式函数',
+    desc: '基于 Vue3 组合式 API 的常用逻辑封装，内置倒计时、验证码计时、精准定时器与层级管理，可直接在业务页面中复用，无需重复造轮子。',
+    chips: ['useCountDown', 'useCodeTimer', 'useTimeout', 'useZIndex'],
+    configPath: 'uni_modules/lime-use',
+    tone: 'warning'
+  },
+  {
+    id: 'lime-color',
+    title: '🎨 lime-color',
+    tag: '颜色工具',
+    desc: '颜色格式互转、亮度与饱和度调整、配色方案生成与 Ant Design 主题色阶，可直接用于换肤、主题推导与图表配色等场景。',
+    chips: ['格式互转', '亮度调整', '配色方案', 'Ant 色阶'],
+    configPath: 'uni_modules/lime-color',
+    tone: 'danger'
+  },
+  {
+    id: 'lime-dayuts',
+    title: '📅 lime-dayuts',
+    tag: '日期时间库',
+    desc: 'dayjs 的 UTS 移植版，几乎保持一致的调用风格，覆盖日期解析、格式化与取值赋值、加减与起止（startOf / endOf）、时间差计算与比较查询，并内置中英双语 locale。',
+    chips: ['解析/格式化', '加减与起止', 'diff 时间差', '比较查询', '中英 locale'],
+    configPath: 'uni_modules/lime-dayuts',
+    tone: 'primary'
+  },
+  {
+    id: 'bignumber-bestX',
+    title: '🧮 bignumber-bestX',
+    tag: '大数据运算',
+    desc: '任意精度十进制运算库，覆盖加减乘除、取模、幂与开方，支持 2~36 进制、九种舍入模式与千分位格式化，彻底解决 0.1 + 0.2 ≠ 0.3 的浮点误差。',
+    chips: ['任意精度', '四则运算', '幂与开方', '2~36 进制', '九种舍入', '千分位'],
+    configPath: 'uni_modules/bignumber-bestX',
+    tone: 'info'
+  },
+  {
+    id: 'crypto-bestX',
+    title: '🔐 crypto-bestX',
+    tag: '加密解密',
+    desc: '跨端加密解密套件，涵盖 Base64 编解码、MD5 与 SHA-256 摘要、HMAC 签名、AES / DES 对称加解密、RSA 非对称加解密与验签，以及 UUID 生成。',
+    chips: ['Base64', 'MD5 / SHA-256', 'HMAC', 'AES / DES', 'RSA 验签', 'UUID'],
+    configPath: 'uni_modules/crypto-bestX',
+    tone: 'success'
+  }
+];
+
+function resolveToneStyle(tone: SemanticTone): ToneStyle {
+  if (tone == 'primary') {
+    return isDark.value
+      ? { accent: '#5eead4', bg: '#2ba8a224', border: '#2ba8a24d' }
+      : { accent: '#0f766e', bg: '#37c2bc14', border: '#37c2bc33' };
+  }
+  if (tone == 'success') {
+    return isDark.value
+      ? { accent: '#6ee7b7', bg: '#10b98124', border: '#10b9814d' }
+      : { accent: '#047857', bg: '#10b98114', border: '#10b98133' };
+  }
+  if (tone == 'warning') {
+    return isDark.value
+      ? { accent: '#fcd34d', bg: '#f59e0b24', border: '#f59e0b4d' }
+      : { accent: '#b45309', bg: '#f59e0b14', border: '#f59e0b33' };
+  }
+  if (tone == 'danger') {
+    return isDark.value
+      ? { accent: '#fca5a5', bg: '#ef444424', border: '#ef44444d' }
+      : { accent: '#b91c1c', bg: '#ef444414', border: '#ef444433' };
+  }
+  return isDark.value
+    ? { accent: '#93c5fd', bg: '#3b82f624', border: '#3b82f64d' }
+    : { accent: '#1d4ed8', bg: '#3b82f614', border: '#3b82f633' };
+}
+</script>
+
+<template>
+  <view class="mt-[16px] mx-[16px] flex flex-col">
+    <view class="flex flex-row items-center justify-between mb-[10px]">
+      <AppText variant="subtitle" :size="15" color="var(--ui-text-primary)">
+        🧰 内置工具库
+      </AppText>
+      <AppText variant="caption" :size="11" color="var(--ui-text-muted)">
+        uni_modules · CLI 可选配
+      </AppText>
+    </view>
+
+    <view
+      v-for="item in toolLibList"
+      :key="item.id"
+      class="p-[14px] mb-[10px] rounded-[12px] border-[1px] border-solid flex flex-col"
+      :style="{
+        backgroundColor: 'var(--ui-bg-card)',
+        borderColor: 'var(--ui-border-color)'
+      }"
+    >
+      <view class="flex flex-row items-center mb-[6px]">
+        <view
+          class="w-[3px] h-[14px] rounded-[2px] mr-[8px]"
+          :style="{ backgroundColor: resolveToneStyle(item.tone).accent }"
+        />
+        <text
+          class="text-[13px] font-semibold mr-[8px]"
+          :style="{ color: resolveToneStyle(item.tone).accent }"
+        >
+          {{ item.title }}
+        </text>
+        <wd-tag type="default" variant="light" size="small">
+          {{ item.tag }}
+        </wd-tag>
+      </view>
+
+      <text class="text-[12px] leading-[18px] mb-[8px]" style="color: var(--ui-text-secondary);">
+        {{ item.desc }}
+      </text>
+
+      <view class="flex flex-row flex-wrap mb-[4px]">
+        <view
+          v-for="chip in item.chips"
+          :key="chip"
+          class="px-[6px] py-[2px] mr-[6px] mb-[6px] rounded-[4px] border-[1px] border-solid"
+          :style="{
+            backgroundColor: resolveToneStyle(item.tone).bg,
+            borderColor: resolveToneStyle(item.tone).border
+          }"
+        >
+          <text class="text-[10px] font-medium" :style="{ color: resolveToneStyle(item.tone).accent }">
+            {{ chip }}
+          </text>
+        </view>
+      </view>
+
+      <text class="text-[11px]" style="color: var(--ui-text-muted); font-family: monospace;">
+        {{ item.configPath }}
+      </text>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss"></style>

@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import { useToast } from '@/src/components/AppToast/useToast.ts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import IndexSectionCard from '@/src/pages/index/components/IndexSectionCard.uvue';
+import IndexCodeBlock from '@/src/pages/index/components/IndexCodeBlock.uvue';
+import type { IndexCodeLine } from '@/src/pages/index/components/types.ts';
+
+const toast = useToast();
+
+const codeLines: Array<IndexCodeLine> = [
+  { text: 'import { useToast } from \'@/src/components/AppToast/useToast.ts\';', tone: 'default' },
+  { text: 'const toast = useToast();', tone: 'accent' },
+  { text: 'toast.success(\'操作成功\');', tone: 'success' }
+];
+
+function onShowSuccess(): void {
+  toast.success('操作已成功保存');
+}
+
+function onShowError(): void {
+  toast.error('请求失败，请稍后重试');
+}
+
+function onShowWarning(): void {
+  toast.warning('当前网络环境较弱');
+}
+
+function onShowInfo(): void {
+  toast.info('系统将于今晚更新维护');
+}
+
+function onShowLoading(): void {
+  toast.loading('拼命加载中...');
+  setTimeout((): void => {
+    toast.hide();
+    toast.success('加载完成');
+  }, 1500);
+}
+
+function onShowCustomBottom(): void {
+  toast.show({
+    title: '从底部灵动弹出的自定义 Toast',
+    position: 'bottom',
+    icon: '🚀',
+    duration: 2500
+  });
+}
+
+function onShowDingPromise(): void {
+  const fakeApi = new Promise<boolean>((resolve: (v: boolean) => void): void => {
+    setTimeout((): void => {
+      resolve(true);
+    }, 1300);
+  });
+
+  toast.promise(fakeApi, {
+    loading: '正在异步提交中...',
+    success: 'Ding! 原地变形保存成功'
+  });
+}
+</script>
+
+<template>
+  <IndexSectionCard title="✨ 自定义 Toast 示例" badge="useToast · AppToast" badge-type="primary" meta="独立组件包">
+    <IndexCodeBlock :lines="codeLines" />
+
+    <view class="mt-[12px] flex flex-col">
+      <view class="flex flex-row items-center mb-[10px]">
+        <AppText variant="label" :size="13" weight="600" color="var(--ui-text-primary)">
+          点击体验灵动岛药丸交互
+        </AppText>
+        <text class="text-[11px] ml-[6px]" style="color: var(--ui-text-muted);">
+          安全区避让 · 状态机响应
+        </text>
+      </view>
+
+      <!-- 第 1 排：常用反馈 -->
+      <view class="flex flex-row items-center mb-[8px]">
+        <view class="w-[50%] pr-[4px] flex flex-col" style="box-sizing: border-box;">
+          <wd-button type="success" variant="soft" size="small" @click="onShowSuccess">
+            成功 (Success)
+          </wd-button>
+        </view>
+        <view class="w-[50%] pl-[4px] flex flex-col" style="box-sizing: border-box;">
+          <wd-button type="danger" variant="soft" size="small" @click="onShowError">
+            失败 (Error)
+          </wd-button>
+        </view>
+      </view>
+
+      <!-- 第 2 排：警告与提示 -->
+      <view class="flex flex-row items-center mb-[8px]">
+        <view class="w-[50%] pr-[4px] flex flex-col" style="box-sizing: border-box;">
+          <wd-button type="warning" variant="soft" size="small" @click="onShowWarning">
+            警告 (Warning)
+          </wd-button>
+        </view>
+        <view class="w-[50%] pl-[4px] flex flex-col" style="box-sizing: border-box;">
+          <wd-button type="info" variant="soft" size="small" @click="onShowInfo">
+            信息 (Info)
+          </wd-button>
+        </view>
+      </view>
+
+      <!-- 第 3 排：加载与自定义底部弹出 -->
+      <view class="flex flex-row items-center mb-[10px]">
+        <view class="w-[50%] pr-[4px] flex flex-col" style="box-sizing: border-box;">
+          <wd-button type="info" variant="plain" size="small" @click="onShowLoading">
+            Loading 加载
+          </wd-button>
+        </view>
+        <view class="w-[50%] pl-[4px] flex flex-col" style="box-sizing: border-box;">
+          <wd-button type="primary" variant="soft" size="small" @click="onShowCustomBottom">
+            底部自定义 🚀
+          </wd-button>
+        </view>
+      </view>
+
+      <!-- 第 4 排：Ding 风格 Promise 异步原地变形（主操作） -->
+      <view class="flex flex-col">
+        <wd-button type="primary" variant="base" size="medium" @click="onShowDingPromise">
+          ✨ 体验 Ding 原地变形：Loading ➜ Success
+        </wd-button>
+      </view>
+    </view>
+  </IndexSectionCard>
+</template>
+
+<style scoped lang="scss"></style>

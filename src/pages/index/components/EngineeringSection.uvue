@@ -1,0 +1,247 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import IndexCodeBlock from '@/src/pages/index/components/IndexCodeBlock.uvue';
+import type { IndexCodeLine } from '@/src/pages/index/components/types.ts';
+
+type EngineeringItem = {
+  id: string;
+  name: string;
+  sub: string;
+  desc: string;
+  icon: string;
+};
+
+const openApiChips: Array<string> = [
+  'Apifox 规范直连',
+  '智能示例逆向推导',
+  '全 TS 强类型输出',
+  '禁止 interface 严格转 type',
+  '.env.local 敏感凭证隔离'
+];
+
+const engineeringList: Array<EngineeringItem> = [
+  {
+    id: 'husky',
+    name: 'Husky & lint-staged',
+    sub: '.husky/ · lint-staged',
+    desc: 'Git commit 前自动执行轻量增量校验，拦截非规范代码入库',
+    icon: '🐶'
+  },
+  {
+    id: 'eslint',
+    name: 'ESLint & UTS 专属规则',
+    sub: 'eslint.config.mjs',
+    desc: '内置 uni-app X 专属规则插件，严禁 interface、禁止 view 文字颜色等',
+    icon: '🔍'
+  },
+  {
+    id: 'prettier',
+    name: 'Prettier & 统一排版',
+    sub: '.prettierrc · 保存即格式化',
+    desc: '全项目统一引号、缩进与标点风格，与 ESLint 无缝协同保持 0 冲突',
+    icon: '✨'
+  },
+  {
+    id: 'stylelint',
+    name: 'Stylelint 样式规范',
+    sub: 'stylelint.config.mjs',
+    desc: '深度适配 SCSS、uni-app 特有单位（rpx/upx）与原生组件选择器',
+    icon: '📏'
+  },
+  {
+    id: 'commitlint',
+    name: 'Commitlint 提交信息校验',
+    sub: '.commitlintrc.cjs · commit-msg',
+    desc: '强制规范 Git Commit 格式（feat/fix/docs/refactor/types 等）',
+    icon: '📝'
+  },
+  {
+    id: 'cspell',
+    name: 'CSpell 单词拼写检查',
+    sub: 'cspell.json · 专有词典',
+    desc: '检测代码与文档中的英文拼写错误，内置 uni-app X 专有词汇白名单',
+    icon: '🔤'
+  }
+];
+
+const apiGenLines: Array<IndexCodeLine> = [{ text: 'pnpm api:gen', tone: 'success' }];
+const lintLines: Array<IndexCodeLine> = [{ text: 'pnpm lint:all', tone: 'pink' }];
+const healthLines: Array<IndexCodeLine> = [{ text: 'pnpm health / health:quick', tone: 'accent' }];
+const sizeCheckLines: Array<IndexCodeLine> = [{ text: 'pnpm size:check', tone: 'warning' }];
+const releaseLines: Array<IndexCodeLine> = [{ text: 'pnpm release', tone: 'purple' }];
+const dockerLines: Array<IndexCodeLine> = [{ text: 'pnpm docker:build:prod', tone: 'accent' }];
+
+const cardStyle = computed((): Record<string, string> => {
+  return {
+    backgroundColor: 'var(--ui-bg-card)',
+    borderColor: 'var(--ui-border-color)'
+  };
+});
+</script>
+
+<template>
+  <view class="mt-[16px] mx-[16px] flex flex-col">
+    <view class="flex flex-row items-center justify-between mb-[10px]">
+      <AppText variant="subtitle" :size="15" color="var(--ui-text-primary)">
+        🧬 接口生成与工程化套件
+      </AppText>
+      <AppText variant="caption" :size="11" color="var(--ui-text-muted)">
+        自动化生成 · 质量门禁
+      </AppText>
+    </view>
+
+    <!-- 卡片一：OpenAPI / Apifox 强类型接口生成 -->
+    <view
+      class="p-[16px] mb-[12px] rounded-[12px] border-[1px] border-solid flex flex-col"
+      :style="cardStyle"
+    >
+      <view class="flex flex-row items-center mb-[8px]">
+        <AppText variant="label" :size="14" weight="600" color="var(--ui-text-primary)">
+          📡 OpenAPI 接口客户端自动生成
+        </AppText>
+        <view class="ml-[8px]">
+          <wd-tag type="success" variant="light" size="small">
+            openapi-ts-request
+          </wd-tag>
+        </view>
+      </view>
+      <text class="text-[12px] leading-[19px] mb-[10px]" style="color: var(--ui-text-secondary);">
+        一键拉取 Apifox / Swagger / OpenAPI 接口规范，自动生成符合强类型规范的 API 客户端与数据模型（严格使用 type 别名，深度复用 HTTP 拦截器与 Token 鉴权）：
+      </text>
+
+      <view class="flex flex-row flex-wrap mb-[6px]">
+        <view v-for="chip in openApiChips" :key="chip" class="mr-[6px] mb-[6px]">
+          <wd-tag type="success" variant="light" size="small">
+            {{ chip }}
+          </wd-tag>
+        </view>
+      </view>
+
+      <IndexCodeBlock
+        :lines="apiGenLines"
+        copy-text="pnpm api:gen"
+        copy-label="复制"
+        copy-success-text="已复制 api:gen 命令"
+      />
+    </view>
+
+    <!-- 卡片二：Husky + ESLint + Prettier + Stylelint 工程化规范 -->
+    <view
+      class="p-[16px] mb-[12px] rounded-[12px] border-[1px] border-solid flex flex-col"
+      :style="cardStyle"
+    >
+      <view class="flex flex-row items-center mb-[8px]">
+        <AppText variant="label" :size="14" weight="600" color="var(--ui-text-primary)">
+          🛡️ 现代工程化规范与质量门禁
+        </AppText>
+        <view class="ml-[8px]">
+          <wd-tag type="danger" variant="light" size="small">
+            代码质量保障
+          </wd-tag>
+        </view>
+      </view>
+      <text class="text-[12px] leading-[19px] mb-[10px]" style="color: var(--ui-text-secondary);">
+        深度整合 Git 提交拦截与全流程语法校验，在代码提交和合并前自动拦截低级语法错误与 uni-app X 跨端兼容隐患：
+      </text>
+
+      <view v-for="tool in engineeringList" :key="tool.id" class="flex flex-row items-start mb-[8px]">
+        <text class="text-[12px] mr-[8px] mt-[1px]">{{ tool.icon }}</text>
+        <view class="flex-1 flex flex-col">
+          <view class="flex flex-row items-center flex-wrap">
+            <text class="text-[12px] font-semibold mr-[6px]" style="color: var(--ui-text-primary);">
+              {{ tool.name }}
+            </text>
+            <text class="text-[10px]" style="color: var(--ui-text-muted); font-family: monospace;">
+              {{ tool.sub }}
+            </text>
+          </view>
+          <text class="text-[11px] leading-[17px] mt-[2px]" style="color: var(--ui-text-secondary);">
+            {{ tool.desc }}
+          </text>
+        </view>
+      </view>
+
+      <view class="mt-[4px]">
+        <IndexCodeBlock
+          :lines="lintLines"
+          copy-text="pnpm lint:all"
+          copy-label="复制"
+          copy-success-text="已复制 lint:all 命令"
+        />
+      </view>
+    </view>
+
+    <!-- 卡片三：脚手架全方位体检与包体积门禁 -->
+    <view
+      class="p-[16px] mb-[12px] rounded-[12px] border-[1px] border-solid flex flex-col"
+      :style="cardStyle"
+    >
+      <view class="flex flex-row items-center mb-[8px]">
+        <AppText variant="label" :size="14" weight="600" color="var(--ui-text-primary)">
+          🩺 全方位健康体检与包体积门禁
+        </AppText>
+        <view class="ml-[8px]">
+          <wd-tag type="primary" variant="light" size="small">
+            质量把关
+          </wd-tag>
+        </view>
+      </view>
+      <text class="text-[12px] leading-[19px] mb-[10px]" style="color: var(--ui-text-secondary);">
+        一键自动化体检关键配置文件、未用依赖、测试覆盖、大图优化；实时核算微信小程序主包 ≤ 2MB 预算，超标阻断发布并精准定位大体积文件：
+      </text>
+
+      <view class="mb-[8px]">
+        <IndexCodeBlock
+          :lines="healthLines"
+          copy-text="pnpm health"
+          copy-label="复制"
+          copy-success-text="已复制 health 命令"
+        />
+      </view>
+      <IndexCodeBlock
+        :lines="sizeCheckLines"
+        copy-text="pnpm size:check"
+        copy-label="复制"
+        copy-success-text="已复制 size:check 命令"
+      />
+    </view>
+
+    <!-- 卡片四：自动化交互式发版与 H5 Docker 部署 -->
+    <view
+      class="p-[16px] rounded-[12px] border-[1px] border-solid flex flex-col"
+      :style="cardStyle"
+    >
+      <view class="flex flex-row items-center mb-[8px]">
+        <AppText variant="label" :size="14" weight="600" color="var(--ui-text-primary)">
+          🚀 自动化发版与 H5 Docker 容器化
+        </AppText>
+        <view class="ml-[8px]">
+          <wd-tag type="purple" variant="light" size="small">
+            DevOps 交付
+          </wd-tag>
+        </view>
+      </view>
+      <text class="text-[12px] leading-[19px] mb-[10px]" style="color: var(--ui-text-secondary);">
+        集成 Bumpp 语义化发版与标准 Changelog 生成；内置轻量 Nginx Alpine（~25MB）H5 生产/测试双环境 Docker 容器与接口反向代理：
+      </text>
+
+      <view class="mb-[8px]">
+        <IndexCodeBlock
+          :lines="releaseLines"
+          copy-text="pnpm release"
+          copy-label="复制"
+          copy-success-text="已复制 release 命令"
+        />
+      </view>
+      <IndexCodeBlock
+        :lines="dockerLines"
+        copy-text="pnpm docker:build:prod"
+        copy-label="复制"
+        copy-success-text="已复制 docker:build:prod 命令"
+      />
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss"></style>

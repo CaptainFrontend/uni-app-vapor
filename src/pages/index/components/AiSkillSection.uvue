@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import AppText from '@/src/components/AppText/AppText.uvue';
+import IndexSectionCard from '@/src/pages/index/components/IndexSectionCard.uvue';
+
+type SkillPillarItem = {
+  id: string;
+  icon: string;
+  title: string;
+  badge: string;
+  desc: string;
+};
+
+const agentList: Array<string> = ['Claude Code', 'Antigravity', 'Cursor', 'Trae', 'VSCode Copilot'];
+
+const pillarList: Array<SkillPillarItem> = [
+  {
+    id: 'compile',
+    icon: '⚡',
+    title: '一次编译通过',
+    badge: '55 条红线护航',
+    desc: '深度攻克 UTS 名义强类型（禁 interface）、Kotlin 编译解析、运行时 ClassCastException 与循环依赖死锁等，彻底消除 AI 盲写报错'
+  },
+  {
+    id: 'token',
+    icon: '📉',
+    title: '极致削减 Token',
+    badge: '节省 70%+ 消耗',
+    desc: '「1 个轻量入口 + 11 专项分册」懒加载治理，封锁庞大依赖目录防误扫；结合 plop 模板增量生成，免除 AI 重复默写样板代码'
+  },
+  {
+    id: 'spec',
+    icon: '📐',
+    title: '业务架构规范直出',
+    badge: '结构接口同交付',
+    desc: '自动遵循 definePage 全配置、页面上固定下滚动骨架、src/api 业务模块强类型契约与 UI 美学规范，架构严谨统一'
+  }
+];
+</script>
+
+<template>
+  <IndexSectionCard title="🤖 内置 uni-app-vapor-skill" badge="AI 极速开发" badge-type="primary" meta="跨 Agent 通用规范">
+    <!-- 简介文案：平级 text 并列，严禁 text 嵌套 text -->
+    <view class="flex flex-row flex-wrap">
+      <text class="text-[13px] leading-[22px]" style="color: var(--ui-text-secondary);">专为大模型与 AI Agent 定制开发，核心宗旨是让 AI 在 uni-app X 项目中</text>
+      <text class="text-[13px] leading-[22px] font-semibold" style="color: var(--ui-text-primary);">写出能一次编译通过的原生代码</text>
+      <text class="text-[13px] leading-[22px]" style="color: var(--ui-text-secondary);">，并从架构层面</text>
+      <text class="text-[13px] leading-[22px] font-semibold" style="color: var(--theme-color);">最大化降低上下文 Token 消耗</text>
+      <text class="text-[13px] leading-[22px]" style="color: var(--ui-text-secondary);">，杜绝循环调试与盲猜试错。</text>
+    </view>
+
+    <!-- 兼容的主流 Agent 列表 -->
+    <view class="flex flex-row flex-wrap mt-[10px]">
+      <view v-for="agent in agentList" :key="agent" class="mr-[6px] mb-[6px]">
+        <wd-tag type="primary" variant="light" size="small">
+          {{ agent }}
+        </wd-tag>
+      </view>
+    </view>
+
+    <!-- 三大核心支柱 -->
+    <view v-for="item in pillarList" :key="item.id" class="flex flex-row mt-[12px]">
+      <text class="text-[14px] mr-[8px]">{{ item.icon }}</text>
+      <view class="flex-1 flex flex-col">
+        <view class="flex flex-row items-center">
+          <AppText variant="label" :size="13" weight="600" color="var(--ui-text-primary)">
+            {{ item.title }}
+          </AppText>
+          <view class="ml-[6px]">
+            <wd-tag type="success" variant="light" size="small">
+              {{ item.badge }}
+            </wd-tag>
+          </view>
+        </view>
+        <text class="text-[12px] leading-[18px] mt-[3px]" style="color: var(--ui-text-secondary);">
+          {{ item.desc }}
+        </text>
+      </view>
+    </view>
+
+    <!-- 配置文件提示 -->
+    <view
+      class="mt-[12px] pt-[10px] border-t-[1px] border-solid flex flex-row items-center justify-between"
+      style="border-color: var(--ui-border-color);"
+    >
+      <text class="text-[11px]" style="color: var(--ui-text-muted); font-family: monospace;">
+        .agents/skills/uni-app-vapor-skill/ · plopfile.js
+      </text>
+      <text class="text-[11px]" style="color: var(--ui-text-secondary);">
+        单物理源 · 多端软链同步
+      </text>
+    </view>
+  </IndexSectionCard>
+</template>
+
+<style scoped lang="scss"></style>

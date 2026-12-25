@@ -1,0 +1,196 @@
+<script setup lang="ts">
+/* eslint-disable dot-notation */
+/**
+ * 隐私合规页（src/sub/privacy/privacy.uvue）
+ *
+ * 两种打开方式：
+ * 1. 首启闸门：未同意过时由 App.onLaunch 跳入，按钮为「同意并进入应用」，提供「不同意并退出」
+ * 2. 版本再确认：已同意但 policyVersion 变更时跳入（?mode=reconfirm），
+ *    按钮为「同意并继续」，且不展示拒绝按钮，避免把老用户挡在门外
+ */
+import { computed, onUnmounted, ref } from 'vue';
+import { fetchPrivacyContentApi } from '@/src/api/privacy/privacy.ts';
+import type { PrivacyContent } from '@/src/api/privacy/privacy.ts';
+import { getAppTitle, MODE_RECONFIRM, privacyConfig, setPrivacyAgreed } from '@/src/config/index.ts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import AppIcon from '@/src/components/base/AppIcon.uvue';
+import AppDivider from '@/src/components/base/AppDivider.uvue';
+import AppCard from '@/src/components/display/AppCard.uvue';
+import { useToast } from '@/src/components/index.ts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+
+const router = useRouter();
+const toast = useToast();
+let isUnmounted = false;
+
+type AgreementItem = {
+  key: string;
+  label: string;
+  url: string;
+};
+
+const FALLBACK_CONTENT: PrivacyContent = {
+  title: '用户协议与隐私政策',
+  summary: '',
+  reconfirmSummary: '',
+  agreeText: '同意',
+  reconfirmAgreeText: '同意并继续',
+  rejectText: '不同意并退出'
+};
+
+definePage({
+  customPageClass: 'page-container',
+  customPageStyle: 'background-color: transparent;',
+  debug: false,
+  debugHome: false,
+  layout: 'navbar',
+  showBack: false,
+  hideStatusBar: false,
+  hideNavbar: false,
+  enablePullDownRefresh: false,
+  style: {
+    navigationBarTitleText: '隐私政策',
+    navigationStyle: 'custom'
+  }
+});
+
+/** 是否处于「协议版本变更后再确认」场景 */
+const isReconfirm = ref<boolean>(false);
+
+const content = ref<PrivacyContent>(FALLBACK_CONTENT);
+
+onUnmounted(() => {
+  isUnmounted = true;
+});
+
+function loadContent(): void {
+  fetchPrivacyContentApi()
+    .then((data: PrivacyContent): void => {
+      if (isUnmounted) {
+        return;
+      }
+      content.value = data;
+    }, (err: any): void => {
+      console.error('隐私页文案加载失败:', err);
+    });
+}
+
+const title = computed((): string => content.value.title);
+
+const summaryText = computed((): string => {
+  return isReconfirm.value ? content.value.reconfirmSummary : content.value.summary;
+});
+
+const agreeText = computed((): string => {
+  return isReconfirm.value ? content.value.reconfirmAgreeText : content.value.agreeText;
+});
+
+const rejectText = computed((): string => content.value.rejectText);
+const showRejectButton = computed((): boolean => !isReconfirm.value);
+
+const agreements = computed((): Array<AgreementItem> => {
+  return [
+    { key: 'user', label: '用户协议', url: privacyConfig.userAgreementUrl } as AgreementItem,
+    { key: 'policy', label: '隐私政策', url: privacyConfig.privacyPolicyUrl } as AgreementItem
+  ];
+});
+
+const footerTip = computed((): string => {
+  const company = privacyConfig.companyName != '' ? privacyConfig.companyName : getAppTitle();
+  return `点击「同意」即表示你已阅读并同意上述协议，${company}将依法保护你的个人信息。`;
+});
+
+function openAgreement(item: AgreementItem): void {
+  if (item.url == '') {
+    toast.info(`请在 src/config/privacy/privacy.ts 配置《${item.label}》地址`);
+    return;
+  }
+  router.push({
+    path: '/src/sub/webview/webview',
+    query: {
+      url: item.url,
+      title: item.label
+    }
+  });
+}
+
+function onAgree(): void {
+  setPrivacyAgreed();
+  router.relaunch('/src/pages/index/index');
+}
+
+function onReject(): void {
+  // #ifdef APP
+  uni.exit();
+  // #endif
+  // #ifndef APP
+  toast.warning('需同意协议后才能使用本应用');
+  // #endif
+}
+
+onLoad((options: UTSJSONObject | null) => {
+  loadContent();
+  if (options == null) {
+    return;
+  }
+  const mode = options['mode'] as string | null;
+  if (mode != null && mode == MODE_RECONFIRM) {
+    isReconfirm.value = true;
+  }
+});
+</script>
+
+<template>
+  <view class="flex flex-col flex-1 px-4 pt-4" style="background-color: var(--ui-bg-page);">
+    <scroll-view direction="vertical" class="flex-1 flex flex-col" :show-scrollbar="false">
+      <AppCard class="mb-4">
+        <view class="flex flex-row items-center mb-3">
+          <view class="mr-2">
+            <AppIcon name="locked" size="md" tone="primary" />
+          </view>
+          <AppText variant="title" class="flex-1">
+            {{ title }}
+          </AppText>
+        </view>
+
+        <AppText variant="body" tone="secondary" class="mb-3">
+          {{ summaryText }}
+        </AppText>
+
+        <AppDivider :margin-y="8" />
+
+        <view
+          v-for="item in agreements"
+          :key="item.key"
+          class="flex flex-row items-center justify-between min-h-[44px] py-2"
+          @click="openAgreement(item)"
+        >
+          <AppText variant="body" tone="primary">
+            {{ `《${item.label}》` }}
+          </AppText>
+          <AppIcon name="right" size="sm" tone="primary" />
+        </view>
+      </AppCard>
+
+      <AppCard variant="subtle" :padding="12">
+        <AppText variant="caption" tone="muted">
+          {{ footerTip }}
+        </AppText>
+      </AppCard>
+    </scroll-view>
+
+    <!-- 底部操作区 -->
+    <view class="w-full pt-4 pb-6 pb-safe flex flex-col">
+      <wd-button type="primary" variant="base" size="large" @click="onAgree">
+        {{ agreeText }}
+      </wd-button>
+      <view v-if="showRejectButton" class="mt-3 flex flex-col">
+        <wd-button type="info" variant="plain" size="large" @click="onReject">
+          {{ rejectText }}
+        </wd-button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss"></style>

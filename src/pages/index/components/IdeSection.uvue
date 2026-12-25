@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useThemeStore } from '@/src/store/index.ts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import IndexSectionCard from '@/src/pages/index/components/IndexSectionCard.uvue';
+
+type IdeFeatureItem = {
+  id: string;
+  icon: string;
+  title: string;
+  desc: string;
+};
+
+const themeStore = useThemeStore();
+const isDark = computed((): boolean => themeStore.state.isDark);
+
+const ideNameList: Array<string> = ['VSCode (推荐)', 'Trae', 'Cursor', 'Antigravity', 'HBuilder V (Alpha预览)'];
+
+const ideFeatureList: Array<IdeFeatureItem> = [
+  {
+    id: 'types',
+    icon: '🧠',
+    title: '类型提示与跳转定义',
+    desc: '内置 uts-volar-plugin 与 Volar 配置，.uts / .uvue 均支持补全、跳转定义与实时类型诊断'
+  },
+  {
+    id: 'format',
+    icon: '✨',
+    title: '保存自动格式化',
+    desc: 'ESLint + Stylelint 保存即自动修复，缩进、引号与样式写法全仓统一'
+  },
+  {
+    id: 'snippets',
+    icon: '⚡',
+    title: '代码片段一键生成',
+    desc: 'v3 / v3c 秒出页面与组件骨架，definePage、defineProps 等 30 个片段开箱可用'
+  },
+  {
+    id: 'extensions',
+    icon: '🔌',
+    title: '推荐扩展一键安装',
+    desc: '16 个推荐插件写入 extensions.json，打开项目即提示安装，环境一次配齐'
+  }
+];
+
+const noticeStyle = computed((): Record<string, string> => {
+  return {
+    backgroundColor: isDark.value ? '#f59e0b24' : '#f59e0b14',
+    borderColor: isDark.value ? '#f59e0b4d' : '#f59e0b33'
+  };
+});
+
+const noticeTextColor = computed((): string => {
+  return isDark.value ? '#fcd34d' : '#b45309';
+});
+</script>
+
+<template>
+  <IndexSectionCard title="💻 推荐开发 IDE" meta="VSCode · 二开通用">
+    <AppText variant="body" :size="13" color="var(--ui-text-secondary)">
+      推荐使用 VSCode 或基于 VSCode 二次开发的编辑器（Trae / Cursor / Antigravity 等）开发本项目：仓库已内置完整的编辑器配置，打开即得 .ts / .uvue 的类型提示与跳转定义，保存时自动格式化，并附带开箱即用的代码片段与智能补全。
+    </AppText>
+
+    <!-- 适用编辑器 -->
+    <view class="flex flex-row flex-wrap mt-[10px]">
+      <view v-for="name in ideNameList" :key="name" class="mr-[6px] mb-[6px]">
+        <wd-tag type="primary" variant="light" size="small">
+          {{ name }}
+        </wd-tag>
+      </view>
+    </view>
+
+    <!-- 编辑器能力清单 -->
+    <view v-for="item in ideFeatureList" :key="item.id" class="flex flex-row mt-[10px]">
+      <text class="text-[13px] mr-[8px]">{{ item.icon }}</text>
+      <view class="flex-1 flex flex-col">
+        <AppText variant="label" :size="13" weight="600" color="var(--ui-text-primary)">
+          {{ item.title }}
+        </AppText>
+        <text class="text-[12px] leading-[18px] mt-[2px]" style="color: var(--ui-text-secondary);">
+          {{ item.desc }}
+        </text>
+      </view>
+    </view>
+
+    <text class="text-[11px] mt-[10px]" style="color: var(--ui-text-muted); font-family: monospace;">
+      .vscode/settings.json · extensions.json
+    </text>
+
+    <!-- HBuilder V 阶段性说明 -->
+    <view
+      class="mt-[12px] p-[12px] rounded-[8px] border-[1px] border-solid flex flex-col"
+      :style="noticeStyle"
+    >
+      <view class="flex flex-row items-center mb-[4px]">
+        <text class="text-[12px] mr-[4px]">💡</text>
+        <text class="text-[12px] font-semibold" :style="{ color: noticeTextColor }">
+          关于 HBuilder V 与现阶段开发搭配推荐
+        </text>
+      </view>
+      <text class="text-[11px] leading-[18px]" :style="{ color: noticeTextColor }">
+        DCloud 官方新一代基于 VSCode 架构的 HBuilder V 目前尚处于 Alpha 早期阶段，插件生态与跨端调试仍在快速演进中，尚未完全稳定。
+      </text>
+      <text class="text-[11px] leading-[18px] mt-[4px]" :style="{ color: noticeTextColor }">
+        🔥 当前最稳搭配：推荐采用「VSCode / Trae / Cursor / Antigravity 编码写业务」+「HBuilderX 负责底层编译运行与真机基座」搭配使用，开发体验最丝滑稳定。
+      </text>
+    </view>
+  </IndexSectionCard>
+</template>
+
+<style scoped lang="scss"></style>

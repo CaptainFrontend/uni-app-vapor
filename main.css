@@ -1,0 +1,128 @@
+@import 'tailwindcss' source(none);
+@import './src/ui/tokens/generated/tokens.css';
+@config "./tailwind.config.js";
+@source "./src/pages/**/*.{uts,uvue}";
+@source "./src/sub/**/*.{uts,uvue}";
+@source "./src/components/**/*.{uts,uvue}";
+@source "./src/layouts/**/*.{uts,uvue}";
+@custom-variant system-dark {
+  @media (prefers-color-scheme: dark) {
+    @slot;
+  }
+}
+@custom-variant wx {
+  /*  #ifdef  MP-WEIXIN  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant not-wx {
+  /*  #ifndef  MP-WEIXIN  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant h5 {
+  /*  #ifdef  H5  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant not-h5 {
+  /*  #ifndef  H5  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant app {
+  /*  #ifdef  APP  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant not-app {
+  /*  #ifndef  APP  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant mp {
+  /*  #ifdef  MP  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant not-mp {
+  /*  #ifndef  MP  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant ali {
+  /*  #ifdef  MP-ALIPAY  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant tt {
+  /*  #ifdef  MP-TOUTIAO  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant android {
+  /*  #ifdef  APP-ANDROID  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant app-android {
+  /*  #ifdef  APP-ANDROID  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant ios {
+  /*  #ifdef  APP-IOS  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant app-ios {
+  /*  #ifdef  APP-IOS  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant harmony {
+  /*  #ifdef  APP-HARMONY  */
+  @slot;
+  /*  #endif  */
+}
+@custom-variant app-harmony {
+  /*  #ifdef  APP-HARMONY  */
+  @slot;
+  /*  #endif  */
+}
+@layer components {
+  .template-corpus-apply {
+    display: flex;
+    align-items: center;
+    padding-top: 10px;
+    padding-right: 18px;
+    padding-bottom: 10px;
+    padding-left: 18px;
+    border-radius: 20px;
+    background-color: var(--theme-color, #37c2bc);
+    color: #fff;
+    font-size: 26px;
+  }
+}
+
+@utility flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+@utility flex-col-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* #ifdef H5 || WEB */
+uni-tabbar,
+.uni-tabbar {
+  display: none !important;
+}
+/* #endif */
+
+@source inline("bg-[#102938] text-[#f7fbff] w-[173px] bg-[#3b0764] text-[#fef08a] h-[41px] mt-[19px] before:content-['现在，让我们开始神奇的_tailwindcss_开发之旅吧！'] before:content-['现在，让我们继续神奇的_tailwindcss_HMR_回归之旅吧！']");

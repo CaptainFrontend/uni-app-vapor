@@ -1,0 +1,117 @@
+# 快速开始
+
+欢迎使用 `uni-app-vapor`，这是一个基于 uni-app X 的现代开发模板。本指南将帮助您快速在本地运行项目。
+
+## ⚙️ 环境准备
+
+在开始之前，请确保您的开发环境满足以下要求：
+
+* **Node.js**: `>= 22.22.2`
+* **包管理器**: `pnpm >= 10.0.0`
+* **IDE**: `HBuilderX >= 5.26`
+  > [!TIP] 建议
+  > 请使用 **HBuilderX 5.26 及以上版本**，全面支持 Android / iOS / 鸿蒙三端蒸汽（Vapor）模式。
+  > 旧版本可切换 VDOM 模式（`manifest.json` 中 `"vapor": false`）稳定运行。
+* **特定平台依赖**:
+  * **Android**: JDK >= 17, Android SDK
+  * **iOS**: Xcode (仅 macOS 支持)
+  * **鸿蒙**: DevEco Studio
+
+## 📂 快速开始
+
+### 1. 创建 / 克隆项目
+
+* **方式一：使用官方脚手架 `create-uni-app-vapor`（推荐）**：
+
+  脚手架基于本仓库的分支生成项目，交互式引导选择 UI 库、功能特性与演示分包：
+
+  ```bash
+  # 交互式创建（推荐）
+  pnpm create uni-app-vapor my-app
+
+  # 免安装直接运行
+  npx create-uni-app-vapor my-app
+
+  # 全局安装（提供 bestx / uni-app-vapor / create-uni-app-vapor 三个等价命令）
+  npm i -g create-uni-app-vapor
+  bestx my-app
+  ```
+
+  相比手动克隆，脚手架会额外完成：**UI 库三选一**（Rice UI / uview-ultra / 无 UI 库）、**按需裁剪功能与 12 个演示分包**、**重写 `package.json` 与 `.env` 并执行 `git init`**，最后跑一遍四查自检（悬空 import、悬空组件标签、路由一致性、依赖一致性），出现 error 直接回滚生成物。
+
+  ```bash
+  # 一键指定配置：Rice UI + 多语言 + ECharts + 全部演示分包
+  pnpm create uni-app-vapor my-app -u rice-ui --features i18n,echarts --subs all
+
+  # 跳过提问，使用默认推荐配置
+  pnpm create uni-app-vapor my-app --yes
+
+  # 使用本地模板仓库（内网 / 离线）
+  pnpm create uni-app-vapor my-app --template /path/to/uni-app-vapor
+
+  # 对任意已有项目跑健康自检
+  pnpm create uni-app-vapor doctor ./my-app
+  ```
+
+### 2. 安装依赖
+
+在控制台中执行以下命令，使用 `pnpm` 安装项目所需的 Node 依赖：
+
+```bash
+pnpm install
+```
+
+### 3. 运行项目（支持热更新）
+
+项目支持 **命令行 (CLI)** 与 **HBuilderX 图形界面** 两种开发运行方式：
+
+#### 🖥️ 方式一：命令行 CLI 运行
+
+```bash
+# 运行到 H5 / Web 端
+pnpm dev:web
+
+# 运行到 Android 原生端
+pnpm dev:app-android
+
+# 运行到 iOS 原生端（需 macOS + Xcode 环境）
+pnpm dev:app-ios
+
+# 运行到 鸿蒙原生端（需 DevEco Studio 环境）
+pnpm dev:app-harmony
+
+# 运行到 微信小程序
+pnpm dev:mp-weixin
+
+# 运行到 支付宝小程序
+pnpm dev:mp-alipay
+```
+
+#### 🛠️ 方式二：HBuilderX 图形化运行
+
+使用 **HBuilderX** 打开克隆下来的项目根目录，在顶部菜单栏中选择：
+
+* **Android 平台**：选择 `运行 → 运行到手机或模拟器`，然后选择目标安卓设备。
+* **iOS 平台**：选择 `运行 → 运行到手机或模拟器`，选择 iOS 设备。
+* **鸿蒙平台**：选择 `运行 → 运行到手机或模拟器`，选择鸿蒙设备。
+* **H5 平台**：选择 `运行 → 运行到浏览器`。
+* **微信小程序**：选择 `运行 → 运行到小程序模拟器 → 微信开发者工具`。
+
+### 4. 发布构建
+
+完成开发后，您可以通过以下方式打包发布：
+
+#### 🖥️ 命令行打包构建
+
+```bash
+# 打包构建 H5
+pnpm build:h5
+```
+
+#### 🛠️ HBuilderX 发行打包
+
+* **Android 平台**：选择 `发行 → 原生App-云打包` 或 `原生App-本地打包`。
+* **iOS 平台**：选择 `发行 → 原生App-云打包`（需 Apple 开发者证书）。
+* **鸿蒙平台**：选择 `发行 → 原生App-鸿蒙`。
+* **H5 平台**：选择 `发行 → 网站-H5手机版`，打包后的文件将生成在 `unpackage/dist/build/web` 目录下。
+* **微信小程序**：选择 `发行 → 小程序-微信`，然后通过微信开发者工具上传代码。

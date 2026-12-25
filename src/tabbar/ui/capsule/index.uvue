@@ -1,0 +1,493 @@
+<!--
+  ========================================================================
+  TabBar 悬浮胶囊 UI 组件 (Custom Floating Capsule TabBar)
+  ========================================================================
+-->
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import {
+  useTabbar,
+  useTabbarI18n,
+  useTabbarMetrics,
+  useTabbarTheme
+} from '@/src/tabbar/index.ts';
+
+const props = defineProps({
+  /** 悬浮 TabBar 容器高度（默认 64px） */
+  height: {
+    type: Number,
+    default: 64
+  },
+  /** 底部与屏幕边缘的间距（默认 12px） */
+  bottomOffset: {
+    type: Number,
+    default: 12
+  },
+  /** 是否渲染底部占位块（默认 false） */
+  showPlaceholder: {
+    type: Boolean,
+    default: false
+  }
+});
+
+/** TabBar 全局状态、配置与导航动作 */
+const {
+  curIdx,
+  customTabbarConfig,
+  handleTabbarClick,
+  isSinglePageTabbar,
+  resetTabSwitchThrottle,
+  safeHideNativeTabBar,
+  safeRestoreNativeTabBar,
+  syncCurIdxByCurrentPage,
+  tabbarList
+} = useTabbar();
+/** TabBar 文案的多语言转换 */
+const { formatTabbarText } = useTabbarI18n();
+/** 当前明暗模式与主题颜色令牌 */
+const { activeThemeColor, isDark, themeTokens } = useTabbarTheme();
+/** 底部安全区高度 */
+const { safeAreaBottom } = useTabbarMetrics();
+
+/** 是否启用液态玻璃背景（由 config.uts 的 glassEffect 统一控制） */
+const glassEnabled = computed<boolean>((): boolean => {
+  return customTabbarConfig.glassEffect == true;
+});
+
+/** iOS 原生液态玻璃样式 */
+const resolvedGlassStyle = computed<string>((): string => {
+  return customTabbarConfig.glassStyle ?? 'regular';
+});
+
+/** 是否启用液态玻璃交互行为（仅 iOS 26+ 生效） */
+const resolvedGlassInteractive = computed<boolean>((): boolean => {
+  return customTabbarConfig.interactive ?? false;
+});
+
+/** 施加在液态玻璃上的着色（仅 iOS 26+ 生效） */
+const resolvedGlassTintColor = computed<string>((): string => {
+  return customTabbarConfig.tintColor ?? '';
+});
+
+/** 玻璃模式下的半透明背景色（非 iOS 端作为毛玻璃降级底色） */
+const glassBgColor = computed<string>((): string => {
+  return isDark.value ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.88)';
+});
+
+/** 玻璃模式下的边框色 */
+const glassBorderColor = computed<string>((): string => {
+  return isDark.value ? 'rgba(255, 255, 255, 0.18)' : 'rgba(226, 232, 240, 0.95)';
+});
+
+/** 胶囊底座背景色：iOS 玻璃模式由原生 glass-effect-view 绘制 */
+const tabBgColor = computed<string>((): string => {
+  if (!glassEnabled.value) {
+    return themeTokens.value.tabBg;
+  }
+  let color = glassBgColor.value;
+  // #ifdef APP-IOS
+  color = 'transparent';
+  // #endif
+  return color;
+});
+
+/** 胶囊底座边框色 */
+const tabBorderColor = computed<string>((): string => {
+  return glassEnabled.value ? glassBorderColor.value : themeTokens.value.tabBorder;
+});
+
+/** 激活项的高亮胶囊底色（暗黑模式白色，浅色模式主题色，透明度由 pill 节点通过 opacity 控制，杜绝 8 位 hex 在 iOS 原生下变成实心红） */
+const activeItemBgColor = computed<string>((): string => {
+  if (isDark.value) {
+    return '#ffffff';
+  }
+  return activeThemeColor.value;
+});
+
+/** 激活项高亮胶囊的不透明度 */
+const activeItemBgOpacity = computed<number>((): number => {
+  return isDark.value ? 0.15 : 0.12;
+});
+
+/** 滑块单项宽度占比（百分比） */
+const sliderWidthPercent = computed<number>((): number => {
+  if (tabbarList.length == 0) {
+    return 25;
+  }
+  return 100 / tabbarList.length;
+});
+
+/**
+ * 动态滑块平移动画样式（transition 声明在静态类里，此处只下发 transform）
+ *
+ * ⚠️ 必须返回字符串：App 端（5.31 蒸汽模式 / 字节码，真机与云打包均复现）把
+ * 「值类型为 UTSJSONObject 的 computed/ref」直接绑给 :style 时，整条样式会被静默丢弃，
+ * 滑块恒定停在第 0 项；返回字符串、或把对象字面量内联进模板，均正常。
+ */
+const sliderStyle = computed<string>((): string => {
+  const widthPct = sliderWidthPercent.value;
+  const offsetPct = curIdx.value * 100;
+  // console.log('[SLIDER] calc curIdx=', curIdx.value, '=>', `translateX(${offsetPct}%)`);
+  return `width: ${widthPct}%;transform: translateX(${offsetPct}%);`;
+});
+
+let isMounted = false;
+/** 控制模式 4 首次进入时胶囊底座从 scale(0) 展开；模式 2/3 多页路由切换时直接定格，避免重复出现放大动画 */
+const isReady = ref(!isSinglePageTabbar);
+
+// 挂载时同步激活索引并确保原生 TabBar 隐藏
+onMounted(() => {
+  isMounted = true;
+  syncCurIdxByCurrentPage();
+  safeHideNativeTabBar();
+  if (isSinglePageTabbar) {
+    nextTick((): void => {
+      isReady.value = true;
+    });
+  }
+});
+
+// 卸载时彻底清理异步资源、还原原生 TabBar 并重置切换节流锁
+onUnmounted(() => {
+  isMounted = false;
+  safeRestoreNativeTabBar();
+  resetTabSwitchThrottle();
+});
+
+/** 处理 Tab 点击 */
+function onTabClick(index: number) {
+  if (!isMounted) {
+    return;
+  }
+  handleTabbarClick(index);
+}
+
+/** 获取多语言翻译文本 */
+function getText(text: string): string {
+  return formatTabbarText(text);
+}
+
+/** 获取图标字体名称 */
+function getItemIcon(index: number): string {
+  if (tabbarList.length <= index) {
+    return '';
+  }
+  const item = tabbarList[index];
+  if (curIdx.value == index && item.iconActive.length > 0) {
+    return item.iconActive;
+  }
+  return item.icon;
+}
+
+/** 获取图标图片路径 */
+function getItemIconPath(index: number): string {
+  if (tabbarList.length <= index) {
+    return '';
+  }
+  const item = tabbarList[index];
+  if (curIdx.value == index && item.selectedIconPath != null && item.selectedIconPath!.length > 0) {
+    return item.selectedIconPath!;
+  }
+  return item.iconPath != null ? item.iconPath! : '';
+}
+
+/** 获取图标颜色 */
+function getItemIconColor(index: number): string {
+  return curIdx.value == index ? activeThemeColor.value : themeTokens.value.tabColor;
+}
+
+/** 获取文字颜色 */
+function getItemTextColor(index: number): string {
+  return curIdx.value == index ? activeThemeColor.value : themeTokens.value.tabColor;
+}
+
+/** 适配 iOS 和 Android 底部安全区高度，iOS 默认 -12px */
+const bottom = computed(() => {
+  // 0 代表没有获取到安全区高度，直接使用 props.bottomOffset
+  if (safeAreaBottom.value == 0) {
+    return `${props.bottomOffset}`;
+  }
+  // 12px 是悬浮胶囊底座和底部内容的间距
+  return `${props.bottomOffset + safeAreaBottom.value - 12}`;
+});
+
+/** 判断是否是小红点角标 */
+function isDotBadge(badge: any | null): boolean {
+  if (badge == null) {
+    return false;
+  }
+  return `${badge}` == 'dot';
+}
+
+/** 判断是否是数字/文本角标 */
+function isTextBadge(badge: any | null): boolean {
+  if (badge == null) {
+    return false;
+  }
+  return `${badge}` != 'dot';
+}
+</script>
+
+<template>
+  <view class="custom-capsule-wrapper">
+    <!-- 底部占位块：防止页面底部内容被悬浮 Tab 栏遮挡 -->
+    <view
+      v-if="props.showPlaceholder" class="custom-capsule-placeholder"
+      :style="{ height: `${props.height + props.bottomOffset * 2 + safeAreaBottom}px` }"
+    />
+
+    <!-- 悬浮胶囊底座主容器 -->
+    <view
+      class="custom-capsule-container"
+      :class="{
+        'capsule-glass-fallback': glassEnabled,
+        'capsule-scale-hide': isSinglePageTabbar && !isReady,
+        'capsule-scale-show': isSinglePageTabbar && isReady
+      }"
+      :style="{
+        bottom: `${bottom}px`,
+        height: `${props.height}px`,
+        backgroundColor: tabBgColor,
+        borderColor: tabBorderColor
+      }"
+    >
+      <!-- #ifdef APP-IOS -->
+      <!-- 原生液态玻璃背景层：仅 iOS 渲染，内容仍由下方统一交互层承载 -->
+      <glass-effect-view
+        v-if="glassEnabled"
+        class="capsule-glass-layer"
+        :glass-style="resolvedGlassStyle"
+        :interactive="resolvedGlassInteractive"
+        :tint-color="resolvedGlassTintColor"
+      ></glass-effect-view>
+      <!-- #endif -->
+
+      <!-- 滑动滑块：在各 Tab 底部平滑移动 (Animated Slider Pill) -->
+      <view class="capsule-slider-track">
+        <view
+          class="capsule-slider"
+          :class="{ 'capsule-slider-animated': isSinglePageTabbar }"
+          :style="sliderStyle"
+        >
+          <view class="capsule-slider-pill" :style="{ backgroundColor: activeItemBgColor, opacity: activeItemBgOpacity }" />
+        </view>
+      </view>
+
+      <!-- 各 Tab 交互格位 -->
+      <view
+        v-for="(item, index) in tabbarList"
+        :key="index"
+        class="capsule-item-slot"
+        @click="onTabClick(index)"
+      >
+        <!-- 胶囊项包装块 -->
+        <view class="capsule-item-inner">
+          <!-- 图标与角标容器 -->
+          <view class="capsule-icon-wrap">
+            <!-- uni-icons 字体图标 -->
+            <uni-icons
+              v-if="item.iconType == 'icon'" :type="getItemIcon(index)" :size="20"
+              :color="getItemIconColor(index)"
+            />
+            <!-- 图片图标 -->
+            <image v-else :src="getItemIconPath(index)" class="capsule-icon-image" />
+
+            <!-- 小红点角标 -->
+            <view v-if="isDotBadge(item.badge)" class="capsule-badge-dot" />
+            <!-- 文本数字角标 -->
+            <view v-else-if="isTextBadge(item.badge)" class="capsule-badge-text">
+              <text class="capsule-badge-label">{{ item.badge }}</text>
+            </view>
+          </view>
+
+          <!-- 标签文字（支持 i18n 翻译） -->
+          <text
+            class="capsule-item-text" :style="{ color: getItemTextColor(index) }"
+          >
+            {{ getText(item.text) }}
+          </text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.custom-capsule-wrapper {
+  /* 作为内部 absolute 胶囊的定位基准：本容器位于内容流末尾（flex 剩余空间之外），
+  其底边即页面可用区域底边，胶囊据此贴底悬浮 */
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
+/* 占位容器 */
+.custom-capsule-placeholder {
+  width: 100%;
+}
+
+/* 悬浮胶囊主底座 */
+.custom-capsule-container {
+  /* 相对 .custom-capsule-wrapper 定位；垂直位置由模板绑定的 bottom（含安全区）决定，
+  此处不可再写 top，否则 top 胜出会把胶囊顶出可视区 */
+  position: absolute;
+  right: 16px;
+  left: 16px;
+  z-index: 999;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: center;
+  padding: 4px 6px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 34px;
+  overflow: hidden;
+  /* 轻量弱阴影，避免在原生 Android 端阴影重绘掉帧 */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* 仅在模式 4 单页面模式首次进入时启用从 scale(0) 到 scale(1) 的入场放大动画 */
+.capsule-scale-hide {
+  transform: scale(0);
+  transition-property: transform;
+  transition-duration: 300ms;
+}
+
+.capsule-scale-show {
+  transform: scale(1);
+  transition-property: transform;
+  transition-duration: 300ms;
+}
+
+/* iOS 原生液态玻璃背景层：铺满胶囊外壳，内容层保持在其上方 */
+.capsule-glass-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 34px;
+  pointer-events: none;
+}
+
+/* 非 iOS 端的毛玻璃降级（仅 Web / 微信小程序支持 backdrop-filter） */
+.capsule-glass-fallback {
+  /* #ifdef WEB || MP-WEIXIN */
+  backdrop-filter: blur(25px);
+  /* #endif */
+}
+
+/* 动态滑块滑动轨道（与外层 4px 6px padding 区域对齐） */
+.capsule-slider-track {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  bottom: 4px;
+  left: 6px;
+  z-index: 1;
+  flex-direction: row;
+  pointer-events: none;
+}
+
+/* 滑块单元基础结构（非模式 4 直接瞬间定位无动画，避免跨页面路由切换时发生滑块漂移动画） */
+.capsule-slider {
+  justify-content: center;
+  align-items: center;
+  width: 25%;
+  height: 100%;
+}
+
+/* 仅在模式 4 单页面容器模式下启用 150ms 平滑滑动动画 */
+.capsule-slider-animated {
+  transition-property: transform;
+  transition-duration: 150ms;
+}
+
+/* 动态滑块本体胶囊（高亮背景） */
+.capsule-slider-pill {
+  width: 90%;
+  height: 84%;
+  border-radius: 20px;
+}
+
+/* 单个 Tab 格位 */
+.capsule-item-slot {
+  position: relative;
+  z-index: 2;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  height: 100%;
+  background-color: transparent;
+}
+
+/* 原生点击轻触反馈态 */
+.capsule-item-hover {
+  opacity: 0.75;
+}
+
+/* 胶囊内容项 */
+.capsule-item-inner {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 90%;
+  height: 84%;
+  padding: 2px 0;
+  border-radius: 20px;
+}
+
+/* 图标包裹器（含绝对定位徽标） */
+.capsule-icon-wrap {
+  position: relative;
+  justify-content: center;
+  align-items: center;
+  height: 22px;
+}
+
+.capsule-icon-image {
+  width: 20px;
+  height: 20px;
+}
+
+/* 标签文本 */
+.capsule-item-text {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  transition-property: color;
+  transition-duration: 300ms;
+}
+
+/* 徽标小红点 */
+.capsule-badge-dot {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #ef4444;
+}
+
+/* 徽标数字/文字胶囊 */
+.capsule-badge-text {
+  position: absolute;
+  top: -4px;
+  right: -12px;
+  justify-content: center;
+  align-items: center;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: #ef4444;
+}
+
+.capsule-badge-label {
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: bold;
+}
+</style>

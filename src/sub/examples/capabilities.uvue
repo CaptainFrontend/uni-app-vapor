@@ -1,0 +1,267 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { fetchExampleList } from '@/src/api/examples/index.ts';
+import { useToast } from '@/src/components/index.ts';
+import TabbarMaskModal from '@/src/components/TabbarMaskModal/TabbarMaskModal.uvue';
+import { useAppStore, useI18nStore, useThemeStore } from '@/src/store/index.ts';
+import { switchTabbar } from '@/src/tabbar/index.ts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import AppIcon from '@/src/components/base/AppIcon.uvue';
+import AppBadge from '@/src/components/base/AppBadge.uvue';
+import AppCard from '@/src/components/display/AppCard.uvue';
+import AppSection from '@/src/components/display/AppSection.uvue';
+
+definePage({
+  name: 'exampleCapabilities',
+  layout: 'navbar',
+  showBack: true,
+  style: {
+    navigationBarTitleText: '能力与组件实验室',
+    navigationStyle: 'custom'
+  }
+});
+
+type LabLinkItem = {
+  title: string;
+  desc: string;
+  path: string;
+  badge: string;
+};
+
+const STORAGE_KEY = 'template:example:note';
+const router = useRouter();
+const toast = useToast();
+const appStore = useAppStore();
+const themeStore = useThemeStore();
+const i18nStore = useI18nStore();
+
+const modalVisible = ref<boolean>(false);
+const apiStatus = ref<string>('尚未发起请求');
+const storageInput = ref<string>('hello-vapor-ts');
+const storageLoaded = ref<string>(`${uni.getStorageSync(STORAGE_KEY) ?? ''}`);
+
+const isDark = computed((): boolean => themeStore.state.isDark);
+const currentLocale = computed((): string => i18nStore.state.locale);
+
+const uiLabLinks: LabLinkItem[] = [
+  {
+    title: 'Design System 规范展厅',
+    desc: '品牌色、中性色、字体、间距、圆角、阴影与暗黑校验',
+    path: '/src/sub/examples/design-system',
+    badge: 'Token'
+  },
+  {
+    title: '公共组件库展厅',
+    desc: 'AppText、AppCard、AppEmptyState、AppLoading、AppErrorState',
+    path: '/src/sub/examples/components',
+    badge: '组件'
+  },
+  {
+    title: '表单页示例',
+    desc: '表单校验与提交反馈完整流程',
+    path: '/src/sub/examples/form',
+    badge: '表单'
+  },
+  {
+    title: '列表与详情示例',
+    desc: '列表渲染与路由参数传参详情',
+    path: '/src/sub/examples/list',
+    badge: '列表'
+  }
+];
+
+function handleToggleTheme(): void {
+  const nextMode = isDark.value ? 'light' : 'dark';
+  themeStore.setThemeMode(nextMode);
+  toast.success(`已切换为${nextMode == 'dark' ? '深色' : '浅色'}模式`);
+}
+
+function handleToggleLocale(): void {
+  const nextLocale = currentLocale.value == 'zh-CN' ? 'en-US' : 'zh-CN';
+  i18nStore.setLocale(nextLocale);
+  toast.info(`已切换语言：${nextLocale}`);
+}
+
+function handleOpenCustomModal(): void {
+  modalVisible.value = true;
+}
+
+function handleOpenNativeModal(): void {
+  uni.showModal({
+    title: '原生确认弹窗',
+    content: '这是 uni.showModal 的跨端原生弹窗示例。',
+    success: (res) => {
+      if (res.confirm) {
+        toast.success('已点击确认');
+      }
+    }
+  });
+}
+
+async function handleTestApi(): Promise<void> {
+  apiStatus.value = '请求中...';
+  try {
+    const list = await fetchExampleList();
+    apiStatus.value = `请求成功，返回 ${list.length} 条记录`;
+    toast.success('接口请求成功');
+  }
+  catch (err) {
+    const msg = err instanceof Error ? err.message : '请求已触发错误处理';
+    apiStatus.value = `已捕获错误：${msg}`;
+    toast.warning('已进入错误处理分支');
+  }
+}
+
+function handleSaveStorage(): void {
+  uni.setStorageSync(STORAGE_KEY, storageInput.value);
+  storageLoaded.value = `${uni.getStorageSync(STORAGE_KEY) ?? ''}`;
+  toast.success('已持久化到本地存储');
+}
+
+function handleCopyCommand(): void {
+  uni.setClipboardData({
+    data: 'pnpm typecheck && pnpm lint && pnpm lint:style && pnpm test',
+    showToast: false,
+    success: (): void => {
+      toast.success('已复制质检命令');
+    }
+  });
+}
+
+function navigateTo(path: string): void {
+  router.push(path);
+}
+
+function goBasicRouteLab(): void {
+  switchTabbar('/src/pages/basic/basic?from=lab&tab=route');
+}
+</script>
+
+<template>
+  <view class="flex flex-col w-full px-4 py-4 pb-safe">
+    <!-- 1. 基础能力 -->
+    <AppSection title="1. 基础能力" description="路由、Pinia、主题、国际化与本地存储" class="mb-4">
+      <AppCard class="mb-3">
+        <view class="flex flex-row items-center justify-between mb-2">
+          <AppText variant="subtitle">
+            主题与国际化
+          </AppText>
+          <AppBadge :text="appStore.state.mode" tone="primary" />
+        </view>
+        <AppText variant="caption" tone="secondary" class="mb-3">
+          当前外观：{{ isDark ? 'Dark' : 'Light' }} ｜ 语言：{{ currentLocale }}
+        </AppText>
+        <view class="flex flex-row flex-wrap">
+          <view class="mr-2 mb-2">
+            <wd-button type="primary" size="medium" @click="handleToggleTheme">
+              切换亮/暗模式
+            </wd-button>
+          </view>
+          <view class="mr-2 mb-2">
+            <wd-button type="primary" variant="plain" size="medium" @click="handleToggleLocale">
+              切换中/英文
+            </wd-button>
+          </view>
+          <view class="mb-2">
+            <wd-button type="primary" variant="soft" size="medium" @click="goBasicRouteLab">
+              路由传参演示
+            </wd-button>
+          </view>
+        </view>
+      </AppCard>
+
+      <AppCard title="本地持久化存储 (uni.setStorageSync)">
+        <view class="mb-3">
+          <wd-input v-model="storageInput" placeholder="输入要持久化的文本" clearable />
+        </view>
+        <view class="flex flex-row items-center justify-between">
+          <AppText variant="caption" tone="secondary" class="flex-1 mr-2">
+            已读取：{{ storageLoaded || '（暂无）' }}
+          </AppText>
+          <wd-button type="primary" size="medium" @click="handleSaveStorage">
+            保存读取
+          </wd-button>
+        </view>
+      </AppCard>
+    </AppSection>
+
+    <!-- 2. UI 组件 -->
+    <AppSection title="2. UI 组件" description="Design System、公共组件与交互弹窗" class="mb-4">
+      <view v-for="item in uiLabLinks" :key="item.path" class="mb-2">
+        <AppCard clickable :padding="12" @click="navigateTo(item.path)">
+          <view class="flex flex-row items-center justify-between min-h-[44px]">
+            <view class="flex flex-col flex-1 pr-2">
+              <AppText variant="body" weight="600">
+                {{ item.title }}
+              </AppText>
+              <AppText variant="caption" tone="secondary">
+                {{ item.desc }}
+              </AppText>
+            </view>
+            <view class="flex flex-row items-center">
+              <view class="mr-2">
+                <AppBadge :text="item.badge" tone="info" />
+              </view>
+              <AppIcon name="right" size="sm" tone="muted" />
+            </view>
+          </view>
+        </AppCard>
+      </view>
+
+      <AppCard title="弹窗与遮罩示例" class="mt-2">
+        <view class="flex flex-row flex-wrap">
+          <view class="mr-2 mb-1">
+            <wd-button type="primary" variant="plain" size="medium" @click="handleOpenCustomModal">
+              TabBar 遮罩弹窗
+            </wd-button>
+          </view>
+          <view class="mb-1">
+            <wd-button type="info" variant="plain" size="medium" @click="handleOpenNativeModal">
+              原生确认弹窗
+            </wd-button>
+          </view>
+        </view>
+      </AppCard>
+    </AppSection>
+
+    <!-- 3. 网络能力 -->
+    <AppSection title="3. 网络能力" description="request-bestX 多实例、Token 刷新与错误处理" class="mb-4">
+      <AppCard title="GET / POST 请求与错误捕获">
+        <AppText variant="caption" tone="secondary" class="mb-3">
+          状态：{{ apiStatus }}（含 Token 自动注入与 401 单飞刷新锁）
+        </AppText>
+        <wd-button type="primary" size="medium" @click="handleTestApi">
+          发起示例接口请求
+        </wd-button>
+      </AppCard>
+    </AppSection>
+
+    <!-- 4. 平台与工程能力 -->
+    <AppSection title="4. 平台与工程能力" description="剪贴板、WebView 与质量门禁命令">
+      <AppCard title="剪贴板与 WebView / 质检工具">
+        <AppText variant="caption" tone="secondary" class="mb-3">
+          已集成 ESLint 9、Stylelint 17、TypeScript 5.8、Vitest 及跨端 WebView 容器。
+        </AppText>
+        <view class="flex flex-row flex-wrap">
+          <view class="mr-2 mb-1">
+            <wd-button type="primary" variant="soft" size="medium" @click="handleCopyCommand">
+              复制全量质检命令
+            </wd-button>
+          </view>
+          <view class="mb-1">
+            <wd-button type="info" variant="plain" size="medium" @click="navigateTo('/src/sub/webview/webview')">
+              打开 WebView 容器
+            </wd-button>
+          </view>
+        </view>
+      </AppCard>
+    </AppSection>
+
+    <TabbarMaskModal
+      v-model:visible="modalVisible"
+      title="TabBar 遮罩弹窗示例"
+      content="本弹窗通过 TabbarMaskModal 承载，可自动协调原生/自定义 TabBar 遮罩层级。"
+    />
+  </view>
+</template>

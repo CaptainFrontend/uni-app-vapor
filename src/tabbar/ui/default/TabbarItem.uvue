@@ -1,0 +1,240 @@
+<script setup lang="ts">
+import type { CustomTabBarItem } from '@/src/tabbar/index.ts';
+import { useTabbar, useTabbarI18n, useTabbarTheme } from '@/src/tabbar/index.ts';
+
+const props = defineProps({
+  item: {
+    type: Object,
+    required: true
+  },
+  index: {
+    type: Number,
+    required: true
+  },
+  isBulge: {
+    type: Boolean,
+    default: false
+  }
+});
+
+/** 当前激活的 Tab 下标 */
+const { curIdx } = useTabbar();
+/** 激活项高亮色与普通项主题色 */
+const { activeThemeColor, themeTokens } = useTabbarTheme();
+/** Tab 文案的多语言转换 */
+const { formatTabbarText } = useTabbarI18n();
+
+// 将 props.item 转换为强类型的 CustomTabBarItem
+const tabbarItem = computed((): CustomTabBarItem => {
+  return props.item as CustomTabBarItem;
+});
+
+/** 根据选中状态返回对应图标 */
+function getIcon(): string {
+  if (curIdx.value == props.index && tabbarItem.value.iconActive.length > 0) {
+    return tabbarItem.value.iconActive;
+  }
+  return tabbarItem.value.icon;
+}
+
+/** 根据选中状态返回对应图片路径 */
+function getIconPath(): string {
+  if (curIdx.value == props.index && tabbarItem.value.selectedIconPath != null && tabbarItem.value.selectedIconPath!.length > 0) {
+    return tabbarItem.value.selectedIconPath!;
+  }
+  return tabbarItem.value.iconPath ?? '';
+}
+
+/** 动态计算文本颜色（跟随全局主题色，显式绑定 style 规避原生 view 的 color 编译限制） */
+const textColor = computed((): string => {
+  return curIdx.value == props.index ? activeThemeColor.value : themeTokens.value.tabColor;
+});
+
+/** 动态计算图标颜色（跟随全局主题色） */
+const iconColor = computed((): string => {
+  return curIdx.value == props.index ? activeThemeColor.value : themeTokens.value.tabColor;
+});
+
+/** 计算徽标展示文本 */
+const badgeText = computed((): string => {
+  const badge = tabbarItem.value.badge;
+  if (typeof badge == 'number') {
+    return (badge as number) > 99 ? '99+' : `${badge}`;
+  }
+  return '';
+});
+
+/** 是否显示红点徽标 */
+const isDotBadge = computed((): boolean => {
+  return tabbarItem.value.badge == 'dot';
+});
+
+/** 是否显示数字徽标 */
+const isNumberBadge = computed((): boolean => {
+  return typeof tabbarItem.value.badge == 'number';
+});
+
+/** 统一获取多语言文本 */
+function getText(text: string): string {
+  return formatTabbarText(text);
+}
+</script>
+
+<template>
+  <!-- 中间鼓包特殊样式：绝对定位向上突起（Bulge midButton） -->
+  <view v-if="props.isBulge" class="bulge-item-container">
+    <view class="bulge-circle" :style="{ backgroundColor: activeThemeColor }">
+      <!-- uni-icons 字体图标 -->
+      <uni-icons
+        v-if="tabbarItem.iconType == 'icon'"
+        :type="getIcon()"
+        :size="28"
+        color="#ffffff"
+      />
+      <!-- 本地图片图标 -->
+      <image
+        v-else
+        :src="getIconPath()"
+        class="bulge-image"
+      />
+    </view>
+  </view>
+
+  <!-- 普通标准 tabbar 项 -->
+  <view v-else class="tabbar-item-inner">
+    <view class="tabbar-icon-wrap">
+      <!-- uni-icons 字体图标 -->
+      <uni-icons
+        v-if="tabbarItem.iconType == 'icon'"
+        :type="getIcon()"
+        :size="22"
+        :color="iconColor"
+      />
+      <!-- 本地图片图标 -->
+      <image
+        v-else
+        :src="getIconPath()"
+        class="tabbar-icon-image"
+      />
+
+      <!-- 数字徽标 Badge -->
+      <view v-if="isNumberBadge" class="tabbar-badge-number">
+        <text class="tabbar-badge-text">{{ badgeText }}</text>
+      </view>
+
+      <!-- 小红点徽标 Dot Badge -->
+      <view v-else-if="isDotBadge" class="tabbar-badge-dot" />
+    </view>
+
+    <!-- 标签文字（支持 i18n 多语言） -->
+    <text
+      class="tabbar-item-text"
+      :style="{ color: textColor, fontWeight: curIdx == props.index ? '600' : 'normal' }"
+    >
+      {{ getText(tabbarItem.text) }}
+    </text>
+  </view>
+</template>
+
+<style scoped>
+/* 普通 Tabbar 项内部排版容器 */
+.tabbar-item-inner {
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 50px;
+}
+
+/* 图标容器：定位徽标 */
+.tabbar-icon-wrap {
+  position: relative;
+  justify-content: center;
+  align-items: center;
+  width: 32px;
+  height: 28px;
+}
+
+/* 图片类型图标尺寸 */
+.tabbar-icon-image {
+  width: 22px;
+  height: 22px;
+}
+
+/* 标签文字样式 */
+.tabbar-item-text {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 12px;
+}
+
+/* 数字角标：居右上角 */
+.tabbar-badge-number {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  justify-content: center;
+  align-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding-right: 4px;
+  padding-left: 4px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: #ffffff;
+  border-radius: 9px;
+  background-color: #ef4444;
+}
+
+.tabbar-badge-text {
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 12px;
+}
+
+/* 红点角标 */
+.tabbar-badge-dot {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: #ffffff;
+  border-radius: 4px;
+  background-color: #ef4444;
+}
+
+/* 中间突出鼓包容器：交互区仍为 50px，圆形按钮通过负外边距向上溢出 */
+.bulge-item-container {
+  position: relative;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  height: 50px;
+  overflow: visible;
+}
+
+/* 鼓包圆形悬浮按钮（向上浮起突破标准高度） */
+.bulge-circle {
+  justify-content: center;
+  align-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -16px;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.bulge-image {
+  width: 28px;
+  height: 28px;
+}
+
+.bulge-text {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 12px;
+}
+</style>

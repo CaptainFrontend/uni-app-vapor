@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import { LOCAL_EXAMPLE_ITEMS } from '@/src/api/examples/index.ts';
+import type { ExampleListItem } from '@/src/api/examples/types.ts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import AppBadge from '@/src/components/base/AppBadge.uvue';
+import AppDivider from '@/src/components/base/AppDivider.uvue';
+import AppCard from '@/src/components/display/AppCard.uvue';
+import AppSection from '@/src/components/display/AppSection.uvue';
+
+definePage({
+  name: 'exampleDetail',
+  layout: 'navbar',
+  showBack: true,
+  style: {
+    navigationBarTitleText: '详情页示例',
+    navigationStyle: 'custom'
+  }
+});
+
+const router = useRouter();
+const itemId = ref<string>('');
+const queryTitle = ref<string>('');
+const queryCategory = ref<string>('');
+
+const matchedItem = computed((): ExampleListItem | null => {
+  const found = LOCAL_EXAMPLE_ITEMS.find((entry: ExampleListItem): boolean => entry.id === itemId.value);
+  return found ?? null;
+});
+
+const displayTitle = computed((): string => {
+  if (matchedItem.value != null) {
+    return matchedItem.value.title;
+  }
+  return queryTitle.value.length > 0 ? queryTitle.value : '默认详情示例';
+});
+
+const displayCategory = computed((): string => {
+  if (matchedItem.value != null) {
+    return matchedItem.value.category;
+  }
+  return queryCategory.value.length > 0 ? queryCategory.value : '通用';
+});
+
+const displaySummary = computed((): string => {
+  if (matchedItem.value != null) {
+    return matchedItem.value.summary;
+  }
+  return '本页面通过 onLoad 接收路由参数，并结合 TypeScript 计算属性安全渲染详情内容。';
+});
+
+const displayUpdatedAt = computed((): string => {
+  if (matchedItem.value != null) {
+    return matchedItem.value.updatedAt;
+  }
+  return '—';
+});
+
+const resolvedIdText = computed((): string => (itemId.value.length > 0 ? itemId.value : '未传入'));
+const resolvedTitleParam = computed((): string => (queryTitle.value.length > 0 ? queryTitle.value : '未传入'));
+const resolvedCategoryParam = computed((): string => (queryCategory.value.length > 0 ? queryCategory.value : '未传入'));
+
+onLoad((options?: Record<string, any>) => {
+  if (options == null) {
+    return;
+  }
+  if (typeof options.id === 'string') {
+    itemId.value = options.id;
+  }
+  if (typeof options.title === 'string') {
+    queryTitle.value = options.title;
+  }
+  if (typeof options.category === 'string') {
+    queryCategory.value = options.category;
+  }
+});
+
+function handleBack(): void {
+  router.back();
+}
+</script>
+
+<template>
+  <view class="flex flex-col w-full px-4 py-4 pb-safe">
+    <AppCard class="mb-4">
+      <view class="flex flex-row items-start justify-between mb-3">
+        <AppText variant="title" class="flex-1 pr-3">
+          {{ displayTitle }}
+        </AppText>
+        <AppBadge :text="displayCategory" tone="primary" />
+      </view>
+
+      <AppText variant="body" tone="secondary" class="mb-3">
+        {{ displaySummary }}
+      </AppText>
+
+      <AppDivider :margin-y="8" />
+
+      <view class="flex flex-row items-center justify-between">
+        <AppText variant="caption" tone="muted">
+          更新日期
+        </AppText>
+        <AppText variant="caption" weight="600">
+          {{ displayUpdatedAt }}
+        </AppText>
+      </view>
+    </AppCard>
+
+    <AppSection title="路由参数快照 (onLoad)" description="展示从列表页或工作台传入的 Query 参数" class="mb-4">
+      <AppCard variant="subtle">
+        <view class="flex flex-row items-center justify-between mb-2">
+          <AppText variant="caption" tone="secondary">
+            id
+          </AppText>
+          <AppText variant="caption" weight="600">
+            {{ resolvedIdText }}
+          </AppText>
+        </view>
+        <view class="flex flex-row items-center justify-between mb-2">
+          <AppText variant="caption" tone="secondary">
+            title
+          </AppText>
+          <AppText variant="caption" weight="600">
+            {{ resolvedTitleParam }}
+          </AppText>
+        </view>
+        <view class="flex flex-row items-center justify-between">
+          <AppText variant="caption" tone="secondary">
+            category
+          </AppText>
+          <AppText variant="caption" weight="600">
+            {{ resolvedCategoryParam }}
+          </AppText>
+        </view>
+      </AppCard>
+    </AppSection>
+
+    <wd-button type="primary" size="large" block @click="handleBack">
+      返回上一页
+    </wd-button>
+  </view>
+</template>
+
+<style scoped lang="scss"></style>

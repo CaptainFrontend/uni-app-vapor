@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useToast } from '@/src/components/index.ts';
+import { isWebviewUrlAllowed } from '@/src/config/index.ts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+import AppEmptyState from '@/src/components/feedback/AppEmptyState.uvue';
+
+const router = useRouter();
+const toast = useToast();
+
+definePage({
+  debug: false,
+  layout: 'default',
+  showBack: true,
+  enablePullDownRefresh: false,
+  hideNavbar: true,
+  hideStatusBar: false,
+  style: {
+    navigationBarTitleText: '浏览网页',
+    navigationStyle: 'default'
+  }
+});
+
+const targetUrl = ref<string>('');
+const blockedReason = ref<string>('');
+const hasTargetUrl = computed((): boolean => targetUrl.value != '');
+const emptyTitle = computed((): string => {
+  return blockedReason.value != '' ? '已拦截不安全链接' : '未指定网页地址';
+});
+const emptyDescription = computed((): string => {
+  return blockedReason.value != ''
+    ? blockedReason.value
+    : '请通过路由参数 ?url=https://... 传入要加载的网页地址';
+});
+
+onLoad((options: UTSJSONObject | null) => {
+  if (options != null) {
+    const raw = options.url as string | null;
+    if (raw != null && raw != '') {
+      const decoded = decodeURIComponent(raw);
+      const candidate = decoded != null ? decoded : raw;
+      if (isWebviewUrlAllowed(candidate)) {
+        targetUrl.value = candidate;
+        blockedReason.value = '';
+      }
+      else {
+        targetUrl.value = '';
+        blockedReason.value = '仅允许打开合法的 http/https 链接，且需满足 WebView 域名白名单策略。';
+      }
+    }
+    const pageTitle = options.title as string | null;
+    if (pageTitle != null && pageTitle != '') {
+      uni.setNavigationBarTitle({
+        title: pageTitle
+      });
+    }
+  }
+});
+
+function onWebviewMessage(event: UniWebViewMessageEvent): void {
+  const detail = event.detail;
+  const data = detail.data;
+  if (data != null && data.length > 0) {
+    const lastItem = data[data.length - 1] as UTSJSONObject;
+    const msgType = lastItem.type as string | null;
+    if (msgType == 'NAVIGATE_BACK') {
+      router.back();
+      return;
+    }
+    const title = (lastItem.title as string | null) ?? (lastItem.content as string | null) ?? '收到网页消息';
+    toast.info(title);
+  }
+}
+
+function handleBack(): void {
+  router.back();
+}
+</script>
+
+<template>
+  <view class="flex flex-col flex-1" style="background-color: var(--ui-bg-page);">
+    <web-view
+      v-if="hasTargetUrl"
+      class="flex-1 w-full h-full"
+      style="flex: 1;"
+      :src="targetUrl"
+      @message="onWebviewMessage"
+    />
+    <view v-else class="flex flex-col flex-1 items-center justify-center px-4">
+      <AppEmptyState
+        preset="content"
+        :title="emptyTitle"
+        :description="emptyDescription"
+        action-text="返回上一页"
+        @action="handleBack"
+      />
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss"></style>

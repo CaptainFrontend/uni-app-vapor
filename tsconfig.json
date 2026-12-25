@@ -1,0 +1,81 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "jsx": "preserve",
+    "lib": [
+      "esnext",
+      "dom"
+    ],
+    "baseUrl": ".",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@img/*": [
+        "./static/*"
+      ],
+      "virtual:uni-pages-route-table": [
+        "./src/types/virtual-modules.d.ts"
+      ]
+    },
+    "resolveJsonModule": true,
+    "types": [
+      "@dcloudio/types"
+    ],
+    "plugins": [
+      {
+        "name": "@vue/typescript-plugin",
+        "languages": [
+          "vue",
+          "uvue",
+          "uts"
+        ]
+      }
+    ],
+    "allowArbitraryExtensions": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "strict": true,
+    "noImplicitThis": true,
+    "noEmit": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true
+  },
+  "vueCompilerOptions": {
+    "extensions": [
+      ".vue",
+      ".uvue",
+      ".uts"
+    ],
+    "plugins": [
+      "./.vscode/uts-volar-plugin/index.cjs"
+    ]
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.uts",
+    "src/**/*.uvue",
+    "src/**/*.vue",
+    "*.uvue",
+    "*.ts",
+    "*.uts",
+    "manifest.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "plugins/**/*.ts",
+    "plugins/**/*.d.ts",
+    "tests/**/*.ts",
+    "uni_modules/*.uts",
+    "uni_modules/**/*.uts",
+    "uni_modules/**/*.ts",
+    "uni_modules/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "unpackage",
+    "dist",
+    ".hbuilderx"
+  ]
+}

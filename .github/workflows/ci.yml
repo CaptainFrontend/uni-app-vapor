@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - base
+  pull_request:
+    branches:
+      - main
+      - base
+
+jobs:
+  lint:
+    name: Lint & Quality Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # 版本取自 .nvmrc，必须落在 package.json 的 engines.node 范围内
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: UTS & UVUE ESLint
+        run: pnpm lint
+
+      - name: Stylelint (CSS / SCSS / UVUE)
+        run: pnpm lint:style
+
+      - name: Type Check
+        run: pnpm typecheck
+
+      - name: Unit Tests (Vitest)
+        run: pnpm test
+
+      - name: Project Health Check (depcheck / images / config)
+        run: pnpm health:quick
+
+      # 说明：uni-app X 的完整 H5 构建（scripts/build-h5.mjs）依赖 HBuilderX CLI，
+      # 纯 `uni build` 会遗漏分包页面，因此暂不在 ubuntu-latest CI 中执行 build:h5。

@@ -1,0 +1,298 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
+import { getGlobalAppRootContext } from '@/src/hooks/useAppRoot.ts';
+import { useToast } from '@/src/components/index.ts';
+import { useTokenStore, useUserStore } from '@/src/store/index.ts';
+import { LOGIN_PAGE } from '@/src/utils/auth/toLoginPage.ts';
+import { curIdx, resolveTabIndexByKey, useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import AppIcon from '@/src/components/base/AppIcon.uvue';
+import AppBadge from '@/src/components/base/AppBadge.uvue';
+import AppDivider from '@/src/components/base/AppDivider.uvue';
+import AppCard from '@/src/components/display/AppCard.uvue';
+
+definePage({
+  debug: false,
+  layout: 'navbar',
+  showBack: false,
+  enablePullDownRefresh: true,
+  hideStatusBar: false,
+  hideNavbar: false,
+  style: {
+    navigationBarTitleText: 'tabbar.me',
+    navigationStyle: 'custom'
+  }
+});
+
+type QuickGridItem = {
+  label: string;
+  icon: string;
+  path: string;
+};
+
+type MenuRowItem = {
+  label: string;
+  desc: string;
+  icon: string;
+  path: string;
+};
+
+useTabPageShell('me');
+
+const {
+  onLoad: onMeLoad,
+  onShow: onMeShow,
+  onHide: onMeHide
+} = useTabPage();
+
+const router = useRouter();
+const toast = useToast();
+const userStore = useUserStore();
+const tokenStore = useTokenStore();
+
+const isLoggedIn = computed((): boolean => tokenStore.hasValidLogin());
+const appRootRef = ref<ComponentPublicInstance | null>(null);
+
+const ME_PAGE_PATH: string = '/src/pages/me/me';
+
+const quickGridItems: Array<QuickGridItem> = [
+  { label: '消息中心', icon: 'chat', path: '/src/sub/user/messages' },
+  { label: '收藏历史', icon: 'star', path: '/src/sub/user/favorites' },
+  { label: '全局搜索', icon: 'search', path: '/src/sub/tools/search' },
+  { label: '帮助中心', icon: 'help', path: '/src/sub/tools/help' }
+];
+
+const accountMenuItems: Array<MenuRowItem> = [
+  { label: '个人资料', desc: '头像、昵称与简介', icon: 'person', path: '/src/sub/user/profile' },
+  { label: '账号与安全', desc: '手机号、密码与注销', icon: 'locked', path: '/src/sub/auth/security' },
+  { label: '意见反馈', desc: '问题上报与建议', icon: 'compose', path: '/src/sub/tools/feedback' }
+];
+
+const systemMenuItems: Array<MenuRowItem> = [
+  { label: '系统设置', desc: '外观、语言与缓存', icon: 'gear', path: '/src/sub/settings/index' },
+  { label: '隐私与权限', desc: '系统授权与偏好', icon: 'eye', path: '/src/sub/settings/privacy-settings' },
+  { label: '信息与第三方清单', desc: '收集说明与 SDK', icon: 'list', path: '/src/sub/settings/data-list' },
+  { label: '关于我们', desc: '版本、备案与客服', icon: 'info', path: '/src/sub/settings/about' }
+];
+
+onNavbarPullDownRefresh(() => {
+  if (curIdx.value != resolveTabIndexByKey('me')) {
+    return;
+  }
+  setTimeout((): void => {
+    stopNavbarPullDownRefresh();
+    if (curIdx.value != resolveTabIndexByKey('me')) {
+      return;
+    }
+    toast.success('已刷新');
+  }, 600);
+});
+
+onMeLoad(() => {});
+onMounted(() => {
+  if (appRootRef.value != null) {
+    getGlobalAppRootContext()?.doUpdateHeight();
+  }
+});
+onMeShow(() => {});
+onMeHide(() => {
+  stopNavbarPullDownRefresh();
+});
+
+const hasAvatar = computed((): boolean => {
+  const avatar = userStore.state.userInfo.avatar;
+  return avatar.length > 0 && avatar != '/static/logo.png';
+});
+
+const avatarUrl = computed((): string => userStore.state.userInfo.avatar);
+
+const displayName = computed((): string => {
+  if (isLoggedIn.value && userStore.state.userInfo.nickname.length > 0) {
+    return userStore.state.userInfo.nickname;
+  }
+  if (isLoggedIn.value && userStore.state.userInfo.username.length > 0) {
+    return userStore.state.userInfo.username;
+  }
+  return '点击登录 / 注册';
+});
+
+const subtitleText = computed((): string => {
+  if (isLoggedIn.value) {
+    const uid = userStore.state.userInfo.userId;
+    return uid > 0 ? `ID: ${uid} · 点击编辑资料` : '已登录 · 点击编辑资料';
+  }
+  return '登录后可同步个人资料、消息与收藏';
+});
+
+const avatarBoxStyle = computed((): Record<string, string> => {
+  return {
+    backgroundColor: 'var(--ui-bg-subtle)',
+    borderColor: 'var(--ui-border-color)'
+  };
+});
+
+function handleHeaderClick(): void {
+  if (isLoggedIn.value) {
+    router.push('/src/sub/user/profile');
+    return;
+  }
+  router.push({
+    path: LOGIN_PAGE,
+    query: { redirect: ME_PAGE_PATH }
+  });
+}
+
+function handleNavigate(path: string): void {
+  router.push(path);
+}
+
+function handleLogout(): void {
+  uni.showModal({
+    title: '提示',
+    content: '确定要退出登录吗？',
+    cancelText: '取消',
+    confirmText: '确定',
+    success: (res) => {
+      if (res.confirm) {
+        tokenStore.clearToken();
+        userStore.clearUserInfo();
+        toast.success('退出登录成功');
+      }
+    }
+  });
+}
+</script>
+
+<template root="appRootRef">
+  <view class="flex flex-col w-full px-4 py-4 pb-safe">
+    <!-- 1. 顶部用户信息卡片 -->
+    <AppCard clickable class="mb-4" @click="handleHeaderClick">
+      <view class="flex flex-row items-center justify-between py-1">
+        <view class="flex flex-row items-center flex-1 mr-3">
+          <image
+            v-if="hasAvatar"
+            class="w-[60px] h-[60px] rounded-full mr-3 border"
+            :style="{ borderColor: 'var(--ui-border-color)' }"
+            :src="avatarUrl"
+            mode="aspectFill"
+          />
+          <view
+            v-else
+            class="w-[60px] h-[60px] rounded-full border flex items-center justify-center mr-3"
+            :style="avatarBoxStyle"
+          >
+            <AppIcon name="person" size="lg" tone="primary" />
+          </view>
+
+          <view class="flex flex-col flex-1">
+            <view class="flex flex-row items-center">
+              <AppText variant="title" weight="bold">
+                {{ displayName }}
+              </AppText>
+              <view class="ml-2">
+                <AppBadge :text="isLoggedIn ? '已登录' : '未登录'" :tone="isLoggedIn ? 'success' : 'neutral'" />
+              </view>
+            </view>
+            <view class="mt-1">
+              <AppText variant="caption" tone="secondary">
+                {{ subtitleText }}
+              </AppText>
+            </view>
+          </view>
+        </view>
+        <AppIcon name="right" size="sm" tone="muted" />
+      </view>
+    </AppCard>
+
+    <!-- 2. 常用快捷宫格 -->
+    <AppCard :padding="12" class="mb-4">
+      <view class="flex flex-row items-center justify-between">
+        <view
+          v-for="item in quickGridItems"
+          :key="item.path"
+          class="flex-1 flex flex-col items-center justify-center py-2"
+          hover-class="row-pressed"
+          @click="handleNavigate(item.path)"
+        >
+          <view class="mb-2">
+            <AppIcon :name="item.icon" size="md" tone="primary" />
+          </view>
+          <AppText variant="caption">
+            {{ item.label }}
+          </AppText>
+        </view>
+      </view>
+    </AppCard>
+
+    <!-- 3. 账号与服务菜单分组 -->
+    <AppCard :padding="0" class="mb-4">
+      <view v-for="(item, idx) in accountMenuItems" :key="item.path">
+        <view class="flex flex-row items-center justify-between px-4 min-h-[52px]" hover-class="row-pressed" @click="handleNavigate(item.path)">
+          <view class="flex flex-row items-center flex-1 mr-2">
+            <view class="mr-3">
+              <AppIcon :name="item.icon" size="sm" tone="primary" />
+            </view>
+            <AppText variant="body">
+              {{ item.label }}
+            </AppText>
+          </view>
+          <view class="flex flex-row items-center">
+            <view class="mr-2">
+              <AppText variant="caption" tone="muted">
+                {{ item.desc }}
+              </AppText>
+            </view>
+            <AppIcon name="right" size="sm" tone="muted" />
+          </view>
+        </view>
+        <AppDivider v-if="idx < accountMenuItems.length - 1" :margin-y="0" />
+      </view>
+    </AppCard>
+
+    <!-- 4. 系统与合规菜单分组 -->
+    <AppCard :padding="0" class="mb-6">
+      <view v-for="(item, idx) in systemMenuItems" :key="item.path">
+        <view class="flex flex-row items-center justify-between px-4 min-h-[52px]" hover-class="row-pressed" @click="handleNavigate(item.path)">
+          <view class="flex flex-row items-center flex-1 mr-2">
+            <view class="mr-3">
+              <AppIcon :name="item.icon" size="sm" tone="secondary" />
+            </view>
+            <AppText variant="body">
+              {{ item.label }}
+            </AppText>
+          </view>
+          <view class="flex flex-row items-center">
+            <view class="mr-2">
+              <AppText variant="caption" tone="muted">
+                {{ item.desc }}
+              </AppText>
+            </view>
+            <AppIcon name="right" size="sm" tone="muted" />
+          </view>
+        </view>
+        <AppDivider v-if="idx < systemMenuItems.length - 1" :margin-y="0" />
+      </view>
+    </AppCard>
+
+    <!-- 5. 仅已登录态展示退出登录按钮 -->
+    <wd-button
+      v-if="isLoggedIn"
+      type="error"
+      variant="plain"
+      size="large"
+      block
+      @click="handleLogout"
+    >
+      退出登录
+    </wd-button>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.row-pressed {
+  background-color: var(--ui-bg-subtle);
+}
+</style>

@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useThemeStore } from '@/src/store/index.ts';
+import AppText from '@/src/components/AppText/AppText.uvue';
+import IndexSectionCard from '@/src/pages/index/components/IndexSectionCard.uvue';
+import IndexCodeBlock from '@/src/pages/index/components/IndexCodeBlock.uvue';
+import type { IndexCodeLine } from '@/src/pages/index/components/types.ts';
+import type { TagType } from '@/uni_modules/wot-ui-x/index.ts';
+
+type PlatformWorkflowItem = {
+  id: string;
+  label: string;
+  tagType: TagType;
+  desc: string;
+};
+
+const themeStore = useThemeStore();
+const isDark = computed((): boolean => themeStore.state.isDark);
+
+const workflowList: Array<PlatformWorkflowItem> = [
+  { id: 'h5', label: 'H5 (最优)', tagType: 'success', desc: '差量更新不重载，热更新稳定停留在当前页，页面布局与组件调试首选推荐。' },
+  { id: 'ios', label: 'iOS', tagType: 'primary', desc: '差量更新无感替换，热更新平滑保留在当前调试页面。' },
+  { id: 'android', label: 'Android', tagType: 'primary', desc: '差量更新会热重构重启基座，热重载保持在当前停留页。' },
+  { id: 'mp', label: '小程序', tagType: 'warning', desc: '受宿主开发者工具限制，代码保存后均会整包重载回到首页。' },
+  { id: 'harmony', label: '鸿蒙', tagType: 'warning', desc: '原生运行时差量编译后会重启基座，调试状态重置回到首页。' }
+];
+
+const sandboxCodeLines: Array<IndexCodeLine> = [
+  { text: 'definePage({ debug: false, debugHome: false })', tone: 'purple' }
+];
+
+const sandboxEnvLines: Array<IndexCodeLine> = [
+  { text: 'VITE_DEV_SANDBOX=true', tone: 'purple' },
+  { text: 'VITE_DEV_SANDBOX_PAGES=src/sub/auth/*', tone: 'purple' }
+];
+
+const subtleBoxStyle = computed((): Record<string, string> => {
+  return {
+    backgroundColor: 'var(--ui-bg-subtle)',
+    borderColor: 'var(--ui-border-color)'
+  };
+});
+
+const infoBannerStyle = computed((): Record<string, string> => {
+  return {
+    backgroundColor: isDark.value ? '#3b82f624' : '#3b82f614',
+    borderColor: isDark.value ? '#3b82f64d' : '#3b82f633'
+  };
+});
+
+const infoTextColor = computed((): string => {
+  return isDark.value ? '#93c5fd' : '#1d4ed8';
+});
+</script>
+
+<template>
+  <IndexSectionCard title="⚡ 多端热重载与调试体验指南" badge="推荐工作流" badge-type="primary">
+    <!-- 各端表现清单 -->
+    <view
+      class="flex flex-col rounded-[8px] p-[12px] border-[1px] border-solid"
+      :style="subtleBoxStyle"
+    >
+      <view
+        v-for="(item, idx) in workflowList"
+        :key="item.id"
+        class="flex flex-row items-start"
+        :class="idx < workflowList.length - 1 ? 'mb-[8px]' : ''"
+      >
+        <view class="mr-[8px] mt-[1px]">
+          <wd-tag :type="item.tagType" variant="light" size="small">
+            {{ item.label }}
+          </wd-tag>
+        </view>
+        <text class="text-[12px] leading-[18px] flex-1" style="color: var(--ui-text-secondary);">
+          {{ item.desc }}
+        </text>
+      </view>
+    </view>
+
+    <!-- 沙盒独立调试 -->
+    <view
+      class="mt-[12px] p-[12px] rounded-[8px] border-[1px] border-solid flex flex-col"
+      :style="subtleBoxStyle"
+    >
+      <view class="flex flex-row items-center mb-[8px]">
+        <text class="text-[13px] mr-[6px]">🧪</text>
+        <AppText variant="label" :size="13" weight="600" color="var(--ui-text-primary)">
+          页面太多？开启沙盒调试
+        </AppText>
+        <view class="ml-[6px]">
+          <wd-tag type="purple" variant="light" size="small">
+            只编译目标页
+          </wd-tag>
+        </view>
+      </view>
+
+      <text class="text-[12px] leading-[18px]" style="color: var(--ui-text-secondary);">
+        页面与分包变多以后，每次热更新都要全量编译。沙盒模式把编译范围锁定到单个页面或某个模块，冷启动直达目标页，秒级完成编译，也不易被其他页面的报错打断。
+      </text>
+
+      <!-- 方式一 -->
+      <view class="flex flex-col mt-[10px]">
+        <view class="flex flex-row items-center mb-[6px]">
+          <view class="mr-[6px]">
+            <wd-tag type="primary" variant="light" size="small">
+              方式一
+            </wd-tag>
+          </view>
+          <text class="text-[12px] flex-1" style="color: var(--ui-text-primary);">
+            在目标页面内声明代码标记，调试单页最省事
+          </text>
+        </view>
+        <IndexCodeBlock :lines="sandboxCodeLines" />
+      </view>
+
+      <!-- 方式二 -->
+      <view class="flex flex-col mt-[10px]">
+        <view class="flex flex-row items-center mb-[6px]">
+          <view class="mr-[6px]">
+            <wd-tag type="primary" variant="light" size="small">
+              方式二
+            </wd-tag>
+          </view>
+          <text class="text-[12px] flex-1" style="color: var(--ui-text-primary);">
+            改用 .env 环境变量，支持多页与通配，优先级高于代码标记
+          </text>
+        </view>
+        <IndexCodeBlock :lines="sandboxEnvLines" />
+      </view>
+
+      <text class="text-[11px] leading-[17px] mt-[8px]" style="color: var(--ui-text-muted);">
+        多个页面用逗号分隔（首个为启动首页），也可用 src/sub/auth/* 通配整个模块；调试完把 debug 改回 false 即恢复全量，正式打包会自动熔断沙盒。
+      </text>
+    </view>
+
+    <!-- 底部建议 -->
+    <view
+      class="mt-[12px] p-[10px] rounded-[8px] border-[1px] border-solid flex flex-row items-start"
+      :style="infoBannerStyle"
+    >
+      <text class="text-[12px] mr-[6px]">💡</text>
+      <text class="text-[11px] leading-[18px] flex-1" :style="{ color: infoTextColor }">
+        建议：业务开发优先使用 H5（pnpm dev:web）调样式与逻辑；页面或分包较多时开启沙盒调试，只编译当前目标页；功能稳定后再切真机或小程序做多端兼容验收。
+      </text>
+    </view>
+  </IndexSectionCard>
+</template>
+
+<style scoped lang="scss"></style>

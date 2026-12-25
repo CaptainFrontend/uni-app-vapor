@@ -1,0 +1,22 @@
+{
+  "recommendations": [
+    "Vue.volar",
+    "dcloud-ide.hbuilderx-language-services",
+    "dbaeumer.vscode-eslint",
+    "stylelint.vscode-stylelint",
+    "esbenp.prettier-vscode",
+    "EditorConfig.EditorConfig",
+    "christian-kohler.path-intellisense",
+    "lokalise.i18n-ally",
+    "antfu.iconify",
+    "steoates.autoimport",
+    "bradlc.vscode-tailwindcss",
+    "voorjaar.windicss-intellisense",
+    "evils.uniapp-vscode",
+    "uni-helper.uni-helper-vscode",
+    "mikestead.dotenv",
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
+    "vitest.explorer"
+  ]
+}
